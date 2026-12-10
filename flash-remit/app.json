@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Flash Remit",
+    "slug": "flash-remit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "flashremit",
+    "android": {
+      "package": "com.flashremit.app",
+      "versionCode": 1
+    }
+  }
+}
