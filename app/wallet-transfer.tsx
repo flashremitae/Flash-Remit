@@ -16,6 +16,7 @@ function makeRequestId() {
 export default function WalletTransfer() {
   const router = useRouter();
   const [phone, setPhone] = useState('');
+  const [requestId, setRequestId] = useState(makeRequestId());
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState<Recipient | null>(null);
   const [result, setResult] = useState<TransferResult | null>(null);
@@ -44,13 +45,14 @@ export default function WalletTransfer() {
     const { data, error: transferError } = await supabase.rpc('send_wallet_transfer', {
       p_mobile_number: phone,
       p_amount: value,
-      p_request_id: makeRequestId()
+      p_request_id: requestId
     });
     setBusy(false);
     if (transferError) { setError(transferError.message); return; }
     const row = (Array.isArray(data) ? data[0] : data) as TransferResult | undefined;
     if (!row?.transfer_id) { setError('The transfer could not be confirmed. Refresh your history before retrying.'); return; }
     setResult(row);
+    setRequestId(makeRequestId());
     setMessage('Your wallet transfer has been posted.');
   };
 
