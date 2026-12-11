@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View, Pressable, TextInput, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { SafeAreaView, ScrollView, StyleSheet, Text, View, Pressable, TextInput, useWindowDimensions, Animated, Linking } from 'react-native';
 import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -7,19 +7,71 @@ const routes = [
   { code: 'INR', country: 'India', flag: '🇮🇳', note: 'Popular route' },
   { code: 'PKR', country: 'Pakistan', flag: '🇵🇰', note: 'Popular route' },
   { code: 'NPR', country: 'Nepal', flag: '🇳🇵', note: 'Popular route' },
+  { code: 'CNY', country: 'China', flag: '🇨🇳', note: 'Asia Pacific' },
+  { code: 'BDT', country: 'Bangladesh', flag: '🇧🇩', note: 'Asia Pacific' },
+  { code: 'LKR', country: 'Sri Lanka', flag: '🇱🇰', note: 'Asia Pacific' },
+  { code: 'VND', country: 'Vietnam', flag: '🇻🇳', note: 'Asia Pacific' },
+  { code: 'THB', country: 'Thailand', flag: '🇹🇭', note: 'Asia Pacific' },
+  { code: 'MYR', country: 'Malaysia', flag: '🇲🇾', note: 'Asia Pacific' },
   { code: 'SGD', country: 'Singapore', flag: '🇸🇬', note: 'Asia Pacific' },
-  { code: 'EUR', country: 'Europe', flag: '🇪🇺', note: 'Euro destinations' },
+  { code: 'EUR', country: 'Euro destinations', flag: '🇪🇺', note: 'Europe' },
+  { code: 'GBP', country: 'United Kingdom', flag: '🇬🇧', note: 'Europe' },
   { code: 'USD', country: 'United States', flag: '🇺🇸', note: 'North America' },
+  { code: 'CAD', country: 'Canada', flag: '🇨🇦', note: 'North America' },
+  { code: 'AUD', country: 'Australia', flag: '🇦🇺', note: 'Asia Pacific' },
+  { code: 'EGP', country: 'Egypt', flag: '🇪🇬', note: 'Additional route' },
+  { code: 'ZAR', country: 'South Africa', flag: '🇿🇦', note: 'Additional route' },
 ];
 
 export default function HomePage() {
   const { width } = useWindowDimensions();
   const desktop = width >= 900;
   const [amount, setAmount] = useState('1000');
+  const [fxRates, setFxRates] = useState<Record<string, number>>({});
+  const [fxDate, setFxDate] = useState('');
+  const [fxStatus, setFxStatus] = useState<'loading'|'ready'|'unavailable'>('loading');
+  const tickerX = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let active = true;
+    fetch('https://api.frankfurter.dev/v2/rates?base=AED&quotes=INR,PKR,NPR,CNY,BDT,LKR,VND,THB,MYR,SGD,EUR,GBP,USD,CAD,AUD,EGP,ZAR')
+      .then(response => { if (!response.ok) throw new Error('Rates unavailable'); return response.json(); })
+      .then((rows: Array<{quote:string;rate:number;date:string}>) => {
+        if (!active) return;
+        const next: Record<string, number> = {};
+        rows.forEach(row => { if (row.quote && Number.isFinite(row.rate)) next[row.quote] = row.rate; });
+        if (!Object.keys(next).length) throw new Error('No rates returned');
+        setFxRates(next);
+        setFxDate(rows.reduce((latest,row)=>row.date>latest?row.date:latest,''));
+        setFxStatus('ready');
+      })
+      .catch(() => { if (active) setFxStatus('unavailable'); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const animation = Animated.loop(Animated.timing(tickerX, { toValue: -1180, duration: 36000, useNativeDriver: true }));
+    animation.start();
+    return () => animation.stop();
+  }, [tickerX]);
+
+  const tickerItems = [...routes, ...routes];
+  const formatRate = (code:string) => fxRates[code] == null ? '—' : fxRates[code].toLocaleString('en-US',{maximumFractionDigits:4});
 
   return <SafeAreaView style={s.page}>
     <StatusBar style="dark" />
     <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <View style={s.tickerBar}>
+        <View style={s.tickerHeading}><View style={s.tickerDot}/><Text style={s.tickerHeadingText}>AED MARKET RATES</Text></View>
+        <View style={s.tickerViewport}>
+          <Animated.View style={[s.tickerTrack,{transform:[{translateX:tickerX}]}]}>
+            {tickerItems.map((route,index)=><View key={route.code+'-'+index} style={s.tickerItem}>
+              <Text style={s.tickerPair}>AED/{route.code}</Text><Text style={s.tickerValue}>{formatRate(route.code)}</Text>
+            </View>)}
+          </Animated.View>
+        </View>
+        <View style={s.tickerMeta}><Text style={s.tickerMetaText}>{fxStatus==='loading'?'Loading reference rates':fxStatus==='unavailable'?'Rates temporarily unavailable':'Reference rates · '+fxDate}</Text></View>
+      </View>
       <View style={s.navOuter}>
         <View style={[s.nav, { maxWidth: 1200 }]}>
           <Link href="/" asChild><Pressable><Text style={s.logo}>FLASH <Text style={s.logoAccent}>REMIT</Text></Text></Pressable></Link>
@@ -53,10 +105,10 @@ export default function HomePage() {
               {routes.map(route => <View key={route.code} style={s.currencyTile}>
                 <View style={s.tileTop}><Text style={s.flag}>{route.flag}</Text><Text style={s.routeCode}>{route.code}</Text></View>
                 <Text style={s.country}>{route.country}</Text>
-                <Text style={s.ratePending}>Live quote at transfer</Text>
+                <Text style={s.ratePending}>Reference rate</Text>
               </View>)}
             </View>
-            <View style={s.notice}><Text style={s.noticeMark}>i</Text><Text style={s.noticeText}>Exchange rates and recipient amounts are confirmed with the transfer provider before you send. These route tiles are not live quotes.</Text></View>
+            <View style={s.notice}><Text style={s.noticeMark}>i</Text><Text style={s.noticeText}>Exchange rates and recipient amounts are confirmed with the transfer provider before you send. These are indicative daily reference rates, not guaranteed customer transfer quotes.</Text></View>
             <Link href="/register" asChild><Pressable style={s.cardCta}><Text style={s.cardCtaText}>Get started  →</Text></Pressable></Link>
           </View>
         </View>
@@ -66,7 +118,7 @@ export default function HomePage() {
         <View style={s.sectionInner}>
           <Text style={s.sectionEyebrow}>POPULAR CURRENCY ROUTES</Text>
           <Text style={s.sectionTitle}>Send from AED to the places that matter.</Text>
-          <Text style={s.sectionDesc}>Explore the currencies planned for supported destinations.</Text>
+          <Text style={s.sectionDesc}>Indicative AED reference rates for destination currencies. Final transfer rates and fees are confirmed at checkout.</Text>
           <View style={s.routeList}>
             {routes.map((route,index)=><View key={route.code} style={s.routeRow}>
               <View style={s.routeLeft}><Text style={s.routeFlag}>{route.flag}</Text><View><Text style={s.routeCountry}>{route.country}</Text><Text style={s.routeSub}>{route.note}</Text></View></View>
@@ -91,13 +143,20 @@ export default function HomePage() {
       </View>
 
       <View style={s.bottomCta}><Text style={s.bottomTitle}>Ready to get started?</Text><Text style={s.bottomDesc}>Create your Flash Remit account and begin your verification journey.</Text><Link href="/register" asChild><Pressable style={s.bottomButton}><Text style={s.bottomButtonText}>Create an account  →</Text></Pressable></Link></View>
-      <View style={s.footer}><View style={s.footerInner}><Text style={s.footerLogo}>FLASH REMIT</Text><Text style={s.footerText}>Flash Remit is designed for customers sending money from the UAE. Exchange rates, fees, delivery times and payout availability are subject to live provider quotes, operational readiness and applicable regulatory approvals. Displayed routes do not mean that transfers are currently enabled. This website does not execute a transfer.</Text><Text style={s.copyright}>© 2026 Flash Remit. All rights reserved.</Text></View></View>
+      <View style={s.footer}><View style={s.footerInner}><Text style={s.footerLogo}>FLASH REMIT</Text><Text style={s.footerText}>Flash Remit is designed for customers sending money from the UAE. Exchange rates, fees, delivery times and payout availability are subject to live provider quotes, operational readiness and applicable regulatory approvals. Displayed routes do not mean that transfers are currently enabled. This website does not execute a transfer. Market reference data provided by <Text onPress={()=>Linking.openURL('https://frankfurter.dev/')} style={{textDecorationLine:'underline'}}>Frankfurter</Text>; rates are indicative and may be delayed.</Text><Text style={s.copyright}>© 2026 Flash Remit. All rights reserved.</Text></View></View>
     </ScrollView>
   </SafeAreaView>;
 }
 
 const s = StyleSheet.create({
   page:{flex:1,backgroundColor:'#fff'},scroll:{flexGrow:1},
+  tickerBar:{height:48,backgroundColor:'#142438',flexDirection:'row',alignItems:'center',overflow:'hidden'},
+  tickerHeading:{height:48,paddingHorizontal:14,backgroundColor:'#20364D',flexDirection:'row',alignItems:'center',gap:7,zIndex:2},
+  tickerDot:{width:7,height:7,borderRadius:4,backgroundColor:'#63C59B'},tickerHeadingText:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#fff'},
+  tickerViewport:{height:48,flex:1,overflow:'hidden',justifyContent:'center'},tickerTrack:{height:48,flexDirection:'row',alignItems:'center',width:2360},
+  tickerItem:{height:48,minWidth:138,paddingHorizontal:15,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,borderRightWidth:1,borderRightColor:'#33485C'},
+  tickerPair:{fontSize:10,fontWeight:'800',color:'#D4DEE7'},tickerValue:{fontSize:11,fontWeight:'900',color:'#fff',fontVariant:['tabular-nums']},
+  tickerMeta:{position:'absolute',right:0,bottom:0,backgroundColor:'#142438',paddingHorizontal:7,paddingVertical:2,zIndex:3},tickerMetaText:{fontSize:7,color:'#AEBBC7'},
   navOuter:{backgroundColor:'#fff',borderBottomWidth:1,borderBottomColor:'#E9EDF2'},
   nav:{width:'100%',alignSelf:'center',minHeight:78,paddingHorizontal:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   logo:{fontSize:21,fontWeight:'900',letterSpacing:-.7,color:'#14243B'},logoAccent:{color:'#54718D'},
