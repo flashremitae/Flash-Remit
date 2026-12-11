@@ -50,7 +50,7 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
-    const animation = Animated.loop(Animated.timing(tickerX, { toValue: -1180, duration: 36000, useNativeDriver: true }));
+    const animation = Animated.loop(Animated.timing(tickerX, { toValue: -2346, duration: 36000, useNativeDriver: true }));
     animation.start();
     return () => animation.stop();
   }, [tickerX]);
@@ -105,7 +105,7 @@ export default function HomePage() {
               {routes.map(route => <View key={route.code} style={s.currencyTile}>
                 <View style={s.tileTop}><Text style={s.flag}>{route.flag}</Text><Text style={s.routeCode}>{route.code}</Text></View>
                 <Text style={s.country}>{route.country}</Text>
-                <Text style={s.ratePending}>Reference rate</Text>
+                <Text style={s.ratePending}>{fxRates[route.code] == null ? 'Rate unavailable' : '1 AED = '+formatRate(route.code)+' '+route.code}</Text>
               </View>)}
             </View>
             <View style={s.notice}><Text style={s.noticeMark}>i</Text><Text style={s.noticeText}>Exchange rates and recipient amounts are confirmed with the transfer provider before you send. These are indicative daily reference rates, not guaranteed customer transfer quotes.</Text></View>
@@ -153,7 +153,7 @@ const s = StyleSheet.create({
   tickerBar:{height:48,backgroundColor:'#142438',flexDirection:'row',alignItems:'center',overflow:'hidden'},
   tickerHeading:{height:48,paddingHorizontal:14,backgroundColor:'#20364D',flexDirection:'row',alignItems:'center',gap:7,zIndex:2},
   tickerDot:{width:7,height:7,borderRadius:4,backgroundColor:'#63C59B'},tickerHeadingText:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#fff'},
-  tickerViewport:{height:48,flex:1,overflow:'hidden',justifyContent:'center'},tickerTrack:{height:48,flexDirection:'row',alignItems:'center',width:2360},
+  tickerViewport:{height:48,flex:1,overflow:'hidden',justifyContent:'center'},tickerTrack:{height:48,flexDirection:'row',alignItems:'center',width:4692},
   tickerItem:{height:48,minWidth:138,paddingHorizontal:15,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10,borderRightWidth:1,borderRightColor:'#33485C'},
   tickerPair:{fontSize:10,fontWeight:'800',color:'#D4DEE7'},tickerValue:{fontSize:11,fontWeight:'900',color:'#fff',fontVariant:['tabular-nums']},
   tickerMeta:{position:'absolute',right:0,bottom:0,backgroundColor:'#142438',paddingHorizontal:7,paddingVertical:2,zIndex:3},tickerMetaText:{fontSize:7,color:'#AEBBC7'},
