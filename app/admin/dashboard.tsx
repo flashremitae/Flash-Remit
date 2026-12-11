@@ -10,7 +10,8 @@ const sections = [
   { key: 'kyc', label: 'KYC review', mark: '▤' },
   { key: 'deposits', label: 'Deposit review', mark: '⇩' },
   { key: 'wallets', label: 'Wallets & ledger', mark: '▣' },
-  { key: 'transfers', label: 'Transfers', mark: '⇄' },
+  { key: 'transfers', label: 'Wallet transfers', mark: '⇄' },
+  { key: 'remittances', label: 'Remittance requests', mark: '⇢' },
   { key: 'beneficiaries', label: 'Beneficiaries', mark: '♙' },
   { key: 'reports', label: 'Reports', mark: '▥' },
   { key: 'settings', label: 'Settings', mark: '⚙' },
@@ -44,6 +45,7 @@ export default function AdminDashboard() {
   const [depositNotes, setDepositNotes] = useState<Record<string,string>>({});
   const [depositConfirmed, setDepositConfirmed] = useState<Record<string,boolean>>({});
   const [supportReplies, setSupportReplies] = useState<Record<string,string>>({});
+  const [remittanceInputs, setRemittanceInputs] = useState<Record<string,{fee:string;rate:string;recipient:string;reference:string;notes:string}>>({});
 
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export default function AdminDashboard() {
   };
   const openNotification = async (item: any) => {
     await markNotificationRead(item.id);
-    setActive(item.event_type === 'kyc_submitted' ? 'kyc' : item.event_type === 'support_submitted' ? 'support' : 'deposits');
+    setActive(item.event_type === 'kyc_submitted' ? 'kyc' : item.event_type === 'support_submitted' ? 'support' : item.event_type === 'remittance_submitted' ? 'remittances' : 'deposits');
   };
   const loadOverview = async () => {
     setRefreshing(true); setDataError('');
@@ -117,6 +119,7 @@ export default function AdminDashboard() {
       deposits: supabase.from('deposit_requests').select('*').order('created_at',{ascending:false}).limit(100),
       wallets: supabase.from('wallets').select('*').order('created_at',{ascending:false}).limit(100),
       transfers: supabase.from('wallet_transfers').select('*').order('created_at',{ascending:false}).limit(100),
+      remittances: supabase.from('remittance_requests').select('*').order('created_at',{ascending:false}).limit(100),
       beneficiaries: supabase.from('beneficiaries').select('*').order('created_at',{ascending:false}).limit(100),
       reports: supabase.from('wallet_transactions').select('*').order('created_at',{ascending:false}).limit(100),
       support: supabase.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(100),
@@ -165,6 +168,16 @@ export default function AdminDashboard() {
     setModuleBusy('');
   };
 
+  const processRemittance = async (id: string, action: 'process'|'reject'|'complete'|'fail'|'refund') => {
+    const values = remittanceInputs[id] || {fee:'0',rate:'',recipient:'',reference:'',notes:''};
+    if (action === 'process' && (!values.rate || !values.recipient || Number(values.fee) < 0 || Number(values.rate) <= 0 || Number(values.recipient) <= 0)) { setDataError('Enter a valid processing fee, exchange rate and recipient amount.'); return; }
+    if (action === 'complete' && !values.reference.trim()) { setDataError('Enter the Remitly reference before completing the payout.'); return; }
+    setModuleBusy(id); setDataError('');
+    const {error}=await supabase.rpc('admin_process_remittance',{p_request_id:id,p_action:action,p_fee_aed:Number(values.fee||0),p_exchange_rate:values.rate?Number(values.rate):null,p_recipient_amount:values.recipient?Number(values.recipient):null,p_remittance_reference:values.reference.trim()||null,p_notes:values.notes.trim()||null});
+    if(error)setDataError(error.message); else { await loadModule('remittances'); await loadOverview(); }
+    setModuleBusy('');
+  };
+
   const openDepositReceipt = async (path: string) => {
     const {data,error}=await supabase.storage.from('flash-remit-deposits').createSignedUrl(path,60);
     if(error){setDataError(error.message);return;}
@@ -175,7 +188,7 @@ export default function AdminDashboard() {
     if (active === 'overview') loadOverview();
     if (active === 'notifications') loadNotifications();
     if (active === 'kyc') loadKyc();
-    if (['customers','deposits','wallets','transfers','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
+    if (['customers','deposits','wallets','transfers','remittances','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
   }, [allowed, active]);
   useEffect(() => {
     if (!allowed) return;
@@ -259,7 +272,39 @@ export default function AdminDashboard() {
               <Pressable disabled={reviewBusy===row.id} onPress={()=>reviewKyc(row.id,'approved')} style={s.approveAction}><Text style={s.approveActionText}>{reviewBusy===row.id?'Saving…':'Approve'}</Text></Pressable>
             </View> : <Text style={s.panelSub}>Your role can view applications but cannot approve or reject them.</Text>}
           </View>) : <Text style={s.panelSub}>No KYC applications found.</Text>}
-        </View> : active === 'deposits' || active === 'transfers' ? <View style={s.panel}>
+        </View> : active === 'remittances' ? <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>International remittance requests</Text><Text style={s.panelSub}>Manual Remitly processing. Processing approval deducts the AED amount plus fee. Confirm payout before completing.</Text></View><Pressable onPress={()=>loadModule('remittances')} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+          {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=>{
+            const v=remittanceInputs[row.id]||{fee:String(row.fee_aed??0),rate:String(row.exchange_rate??''),recipient:String(row.recipient_amount??''),reference:row.remittance_reference||'',notes:row.admin_notes||''};
+            const set=(key:string,value:string)=>setRemittanceInputs(old=>({...old,[row.id]:{...(old[row.id]||v),[key]:value}}));
+            return <View key={row.id} style={s.recordRow}>
+              <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount_aed).toFixed(2)} request</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+              <Text style={s.queueDesc}>Customer: {row.user_id} · Beneficiary: {row.beneficiary_id}</Text>
+              <Text style={s.detailText}>Destination currency: {row.payout_currency} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
+              {['pending','processing'].includes(row.status) ? <>
+                <TextInput value={v.fee} onChangeText={x=>set('fee',x)} placeholder="Processing fee (AED)" keyboardType="decimal-pad" style={s.notesInput}/>
+                <TextInput value={v.rate} onChangeText={x=>set('rate',x)} placeholder="Actual Remitly exchange rate" keyboardType="decimal-pad" style={s.notesInput}/>
+                <TextInput value={v.recipient} onChangeText={x=>set('recipient',x)} placeholder={`Recipient amount (${row.payout_currency})`} keyboardType="decimal-pad" style={s.notesInput}/>
+                <TextInput value={v.reference} onChangeText={x=>set('reference',x)} placeholder="Remitly transaction reference" style={s.notesInput}/>
+                <TextInput value={v.notes} onChangeText={x=>set('notes',x)} placeholder="Internal processing notes" multiline style={s.notesInput}/>
+                <View style={s.actionRow}>
+                  {row.status==='pending' ? <>
+                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'reject')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject request</Text></Pressable>
+                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'process')} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':'Approve & deduct AED'}</Text></Pressable>
+                  </> : <>
+                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'fail')} style={s.rejectAction}><Text style={s.rejectActionText}>Mark failed</Text></Pressable>
+                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'complete')} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':'Confirm payout completed'}</Text></Pressable>
+                  </>}
+                </View>
+              </> : row.status==='failed' ? <>
+                <Text style={s.detailText}>Payout marked failed. Refund must be separately confirmed by an authorized administrator.</Text>
+                <TextInput value={v.notes} onChangeText={x=>set('notes',x)} placeholder="Refund notes" multiline style={s.notesInput}/>
+                <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'refund')} style={s.approveAction}><Text style={s.approveActionText}>Refund AED wallet</Text></Pressable>
+              </> : <Text style={s.detailText}>Fee: AED {Number(row.fee_aed).toFixed(2)} · Rate: {row.exchange_rate||'—'} · Recipient receives: {row.recipient_amount?Number(row.recipient_amount).toFixed(2):'—'} {row.payout_currency} · Remitly ref: {row.remittance_reference||'—'}{row.wallet_debit_transaction_id?' · Wallet debit recorded':''}{row.wallet_refund_transaction_id?' · Wallet refund recorded':''}</Text>}
+            </View>;
+          }) : <Text style={s.panelSub}>No international remittance requests yet.</Text>}
+        </View>
+        : active === 'deposits' || active === 'transfers' ? <View style={s.panel}>
           <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>{active==='deposits'?'Review deposit evidence and credit only after independently confirming cleared funds.':'Internal AED wallet transfers recorded in the ledger. These are not international payouts.'}</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
           {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
             {active==='deposits' ? <>
