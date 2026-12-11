@@ -218,7 +218,7 @@ export default function AdminDashboard() {
           {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
             {active==='deposits' ? <>
               <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
-              <Text style={s.queueDesc}>{row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
+              <Text style={s.queueDesc}>{row.payment_option || row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
               <Text style={s.detailText}>Payment reference: {row.payment_reference||'—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
               <Pressable onPress={()=>openDepositReceipt(row.receipt_path)} style={s.refreshBtn}><Text style={s.refreshText}>View private receipt</Text></Pressable>
               {['pending','under_review'].includes(row.status) ? <>
@@ -244,7 +244,7 @@ export default function AdminDashboard() {
               <Text style={s.queueTitle}>{row.full_name || 'Customer name not supplied'}</Text><Text style={s.queueDesc}>Customer ID: {row.user_id}</Text><Text style={s.detailText}>Mobile: {row.phone || '—'}  •  Joined: {row.created_at ? new Date(row.created_at).toLocaleDateString() : '—'}</Text>
             </> : active === 'deposits' ? <>
               <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
-              <Text style={s.queueDesc}>{row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
+              <Text style={s.queueDesc}>{row.payment_option || row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
               <Text style={s.detailText}>Payment reference: {row.payment_reference || '—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
               <Pressable onPress={()=>openDepositReceipt(row.receipt_path)} style={s.refreshBtn}><Text style={s.refreshText}>View private receipt</Text></Pressable>
               {['pending','under_review'].includes(row.status) ? <>
