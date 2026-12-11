@@ -194,12 +194,12 @@ export default function AdminDashboard() {
     {!compact && <View style={s.sidebar}>
       <View style={s.brandWrap}><View style={s.logoMark}><Text style={s.logoMarkText}>F</Text></View><View><Text style={s.brandSide}>FLASH REMIT</Text><Text style={s.sideCaption}>ADMIN CONSOLE</Text></View></View>
       <Text style={s.menuCaption}>WORKSPACE</Text>
-      {sections.slice(0, 8).map(item => <Pressable key={item.key} onPress={() => setActive(item.key)} style={[s.navItem, active === item.key && s.navActive]}>
+      {sections.filter(item => item.key !== 'support' || ['super_admin','admin','operations'].includes(adminRole)).slice(0, 8).map(item => <Pressable key={item.key} onPress={() => setActive(item.key)} style={[s.navItem, active === item.key && s.navActive]}>
         <Text style={[s.navMark, active === item.key && s.navTextActive]}>{item.mark}</Text><Text style={[s.navLabel, active === item.key && s.navTextActive]}>{item.label}{item.key === 'notifications' && unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</Text>
         {active === item.key && <View style={s.activeRail}/>}
       </Pressable>)}
       <Text style={[s.menuCaption,{marginTop:26}]}>ADMINISTRATION</Text>
-      {sections.slice(8).map(item => <Pressable key={item.key} onPress={() => setActive(item.key)} style={[s.navItem, active === item.key && s.navActive]}>
+      {sections.filter(item => item.key !== 'support' || ['super_admin','admin','operations'].includes(adminRole)).slice(8).map(item => <Pressable key={item.key} onPress={() => setActive(item.key)} style={[s.navItem, active === item.key && s.navActive]}>
         <Text style={[s.navMark, active === item.key && s.navTextActive]}>{item.mark}</Text><Text style={[s.navLabel, active === item.key && s.navTextActive]}>{item.label}</Text>
       </Pressable>)}
       <View style={s.sideBottom}><View style={s.secureDot}/><Text style={s.secureText}>Secure admin workspace</Text><Text style={s.sideVersion}>FLASH REMIT • OPERATIONS</Text></View>
@@ -210,7 +210,7 @@ export default function AdminDashboard() {
         <View style={s.topRight}><View style={s.avatar}><Text style={s.avatarText}>{adminEmail.slice(0,1).toUpperCase() || 'A'}</Text></View><View style={s.accountText}><Text style={s.accountName}>Administrator</Text><Text style={s.accountEmail}>{adminEmail}</Text></View><Pressable onPress={signOut} style={s.signOut}><Text style={s.signOutText}>Sign out</Text></Pressable></View>
       </View>
       {compact && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.mobileNav} contentContainerStyle={{paddingHorizontal:16,gap:8}}>
-        {sections.map(item=><Pressable key={item.key} onPress={()=>setActive(item.key)} style={[s.mobileNavItem,active===item.key&&s.mobileNavActive]}><Text style={[s.mobileNavText,active===item.key&&{color:'#fff'}]}>{item.label}{item.key === 'notifications' && unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</Text></Pressable>)}
+        {sections.filter(item => item.key !== 'support' || ['super_admin','admin','operations'].includes(adminRole)).map(item=><Pressable key={item.key} onPress={()=>setActive(item.key)} style={[s.mobileNavItem,active===item.key&&s.mobileNavActive]}><Text style={[s.mobileNavText,active===item.key&&{color:'#fff'}]}>{item.label}{item.key === 'notifications' && unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</Text></Pressable>)}
       </ScrollView>}
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.headingRow}><View><Text style={s.eyebrow}>FLASH REMIT • UAE OPERATIONS</Text><Text style={s.pageTitle}>{current.label}</Text><Text style={s.pageSub}>{active==='overview'?'A clear view of compliance, deposits and transfer operations.':'Manage '+current.label.toLowerCase()+' in the Flash Remit operations workspace.'}</Text></View><View style={s.livePill}><View style={s.liveDot}/><Text style={s.liveText}>ADMIN AREA</Text></View></View>
