@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 
 const sections = [
   { key: 'overview', label: 'Overview', mark: '◫' },
+  { key: 'notifications', label: 'Notifications', mark: '♢' },
   { key: 'customers', label: 'Customers', mark: '◎' },
   { key: 'kyc', label: 'KYC review', mark: '▤' },
   { key: 'deposits', label: 'Deposit review', mark: '⇩' },
@@ -30,6 +31,7 @@ export default function AdminDashboard() {
   const [adminRole, setAdminRole] = useState('');
   const [metrics, setMetrics] = useState({ customers: '—', kyc: '—', deposits: '—', transfers: '—' });
   const [notifications, setNotifications] = useState<any[]>([]);
+  const unreadNotifications = notifications.filter(item => !item.is_read).length;
   const [kycRows, setKycRows] = useState<any[]>([]);
   const [kycLoading, setKycLoading] = useState(false);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -60,6 +62,19 @@ export default function AdminDashboard() {
   }, [router]);
 
   const signOut = async () => { await supabase.auth.signOut(); router.replace('/admin/login'); };
+  const loadNotifications = async () => {
+    const { data, error } = await supabase.from('admin_notifications').select('id,event_type,title,body,is_read,created_at,related_record_id').order('created_at', { ascending: false }).limit(100);
+    if (error) setDataError(error.message); else setNotifications(data || []);
+  };
+  const markNotificationRead = async (id: string) => {
+    const { error } = await supabase.from('admin_notifications').update({ is_read: true }).eq('id', id);
+    if (error) setDataError(error.message);
+    else setNotifications(rows => rows.map(row => row.id === id ? { ...row, is_read: true } : row));
+  };
+  const openNotification = async (item: any) => {
+    await markNotificationRead(item.id);
+    setActive(item.event_type === 'kyc_submitted' ? 'kyc' : 'deposits');
+  };
   const loadOverview = async () => {
     setRefreshing(true); setDataError('');
     const [customers, kyc, deposits, transfers, notices] = await Promise.all([
@@ -67,7 +82,7 @@ export default function AdminDashboard() {
       supabase.from('kyc_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('deposit_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'under_review']),
       supabase.from('wallet_transfers').select('id', { count: 'exact', head: true }),
-      supabase.from('admin_notifications').select('id,title,body,is_read,created_at,related_record_id').order('created_at', { ascending: false }).limit(6)
+      supabase.from('admin_notifications').select('id,event_type,title,body,is_read,created_at,related_record_id').order('created_at', { ascending: false }).limit(6)
     ]);
     const err = customers.error || kyc.error || deposits.error || transfers.error || notices.error;
     if (err) setDataError(err.message);
@@ -143,9 +158,17 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!allowed) return;
     if (active === 'overview') loadOverview();
+    if (active === 'notifications') loadNotifications();
     if (active === 'kyc') loadKyc();
     if (['customers','deposits','wallets','transfers','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
   }, [allowed, active]);
+  useEffect(() => {
+    if (!allowed) return;
+    const channel = supabase.channel('flash-remit-admin-notifications')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_notifications' }, () => { loadNotifications(); })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [allowed]);
   const current = sections.find(item => item.key === active)!;
 
   if (checking) return <View style={s.loading}><ActivityIndicator color="#596B80" size="large"/><Text style={s.muted}>Checking administrator access…</Text></View>;
@@ -161,7 +184,7 @@ export default function AdminDashboard() {
       <View style={s.brandWrap}><View style={s.logoMark}><Text style={s.logoMarkText}>F</Text></View><View><Text style={s.brandSide}>FLASH REMIT</Text><Text style={s.sideCaption}>ADMIN CONSOLE</Text></View></View>
       <Text style={s.menuCaption}>WORKSPACE</Text>
       {sections.slice(0, 8).map(item => <Pressable key={item.key} onPress={() => setActive(item.key)} style={[s.navItem, active === item.key && s.navActive]}>
-        <Text style={[s.navMark, active === item.key && s.navTextActive]}>{item.mark}</Text><Text style={[s.navLabel, active === item.key && s.navTextActive]}>{item.label}</Text>
+        <Text style={[s.navMark, active === item.key && s.navTextActive]}>{item.mark}</Text><Text style={[s.navLabel, active === item.key && s.navTextActive]}>{item.label}{item.key === 'notifications' && unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</Text>
         {active === item.key && <View style={s.activeRail}/>}
       </Pressable>)}
       <Text style={[s.menuCaption,{marginTop:26}]}>ADMINISTRATION</Text>
@@ -176,7 +199,7 @@ export default function AdminDashboard() {
         <View style={s.topRight}><View style={s.avatar}><Text style={s.avatarText}>{adminEmail.slice(0,1).toUpperCase() || 'A'}</Text></View><View style={s.accountText}><Text style={s.accountName}>Administrator</Text><Text style={s.accountEmail}>{adminEmail}</Text></View><Pressable onPress={signOut} style={s.signOut}><Text style={s.signOutText}>Sign out</Text></Pressable></View>
       </View>
       {compact && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.mobileNav} contentContainerStyle={{paddingHorizontal:16,gap:8}}>
-        {sections.map(item=><Pressable key={item.key} onPress={()=>setActive(item.key)} style={[s.mobileNavItem,active===item.key&&s.mobileNavActive]}><Text style={[s.mobileNavText,active===item.key&&{color:'#fff'}]}>{item.label}</Text></Pressable>)}
+        {sections.map(item=><Pressable key={item.key} onPress={()=>setActive(item.key)} style={[s.mobileNavItem,active===item.key&&s.mobileNavActive]}><Text style={[s.mobileNavText,active===item.key&&{color:'#fff'}]}>{item.label}{item.key === 'notifications' && unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</Text></Pressable>)}
       </ScrollView>}
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.headingRow}><View><Text style={s.eyebrow}>FLASH REMIT • UAE OPERATIONS</Text><Text style={s.pageTitle}>{current.label}</Text><Text style={s.pageSub}>{active==='overview'?'A clear view of compliance, deposits and transfer operations.':'Manage '+current.label.toLowerCase()+' in the Flash Remit operations workspace.'}</Text></View><View style={s.livePill}><View style={s.liveDot}/><Text style={s.liveText}>ADMIN AREA</Text></View></View>
@@ -192,12 +215,19 @@ export default function AdminDashboard() {
             ].map(([label,value,caption])=><View key={label} style={s.statCard}><Text style={s.statLabel}>{label}</Text><Text style={s.statValue}>{value}</Text><Text style={s.statCaption}>{caption}</Text></View>)}
           </View>
           <View style={s.panel}><Text style={s.panelTitle}>Admin notifications</Text><Text style={s.panelSub}>Recent events recorded by the database.</Text>
-            {notifications.length ? notifications.map(n=><View key={n.id} style={s.notificationRow}><Text style={s.queueTitle}>{n.title}</Text><Text style={s.queueDesc}>{n.body}</Text><Text style={s.dateText}>{new Date(n.created_at).toLocaleString()}</Text></View>) : <Text style={s.panelSub}>No notifications have been recorded yet.</Text>}
+            {notifications.length ? notifications.slice(0,6).map(n=><Pressable key={n.id} onPress={()=>openNotification(n)} style={s.notificationRow}><View style={s.panelHead}><Text style={s.queueTitle}>{n.title}</Text><Text style={s.statusText}>{n.is_read ? 'READ' : 'NEW'}</Text></View><Text style={s.queueDesc}>{n.body}</Text><Text style={s.dateText}>{new Date(n.created_at).toLocaleString()}</Text></Pressable>) : <Text style={s.panelSub}>No notifications have been recorded yet.</Text>}
+            <Pressable onPress={()=>setActive('notifications')} style={[s.refreshBtn,{alignSelf:'flex-start',marginTop:10}]}><Text style={s.refreshText}>Open all notifications</Text></Pressable>
           </View>
           <View style={s.panel}><Text style={s.panelTitle}>Priority work queue</Text>
             {[['Identity verification','Open customer KYC submissions','kyc'],['Deposit verification','View pending deposit requests','deposits']].map(([title,desc,key])=><Pressable key={key} onPress={()=>setActive(key as SectionKey)} style={s.queueRow}><View style={s.queueIcon}><Text style={s.queueIconText}>{key==='kyc'?'ID':'AED'}</Text></View><View style={{flex:1}}><Text style={s.queueTitle}>{title}</Text><Text style={s.queueDesc}>{desc}</Text></View><Text style={s.queueArrow}>›</Text></Pressable>)}
           </View>
-        </> : active === 'kyc' ? <View style={s.panel}>
+        </> : active === 'notifications' ? <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>Notification inbox</Text><Text style={s.panelSub}>{unreadNotifications} unread · New deposit and KYC submissions appear here automatically.</Text></View><Pressable onPress={loadNotifications} style={s.refreshBtn}><Text style={s.refreshText}>Refresh</Text></Pressable></View>
+          {notifications.length ? notifications.map(item=><View key={item.id} style={s.notificationRow}>
+            <Pressable onPress={()=>openNotification(item)}><View style={s.panelHead}><Text style={s.queueTitle}>{item.title}</Text><Text style={s.statusText}>{item.is_read ? 'READ' : 'NEW'}</Text></View><Text style={s.queueDesc}>{item.body}</Text><Text style={s.dateText}>{new Date(item.created_at).toLocaleString()}</Text></Pressable>
+            {!item.is_read && <Pressable onPress={()=>markNotificationRead(item.id)} style={[s.refreshBtn,{alignSelf:'flex-start',marginTop:9}]}><Text style={s.refreshText}>Mark as read</Text></Pressable>}
+          </View>) : <Text style={s.panelSub}>No notifications yet. New customer deposit and KYC submissions will appear here.</Text>}
+        </View> : active === 'kyc' ? <View style={s.panel}>
           <View style={s.panelHead}><View><Text style={s.panelTitle}>Customer KYC applications</Text><Text style={s.panelSub}>Latest 50 applications. Only authorized compliance roles can change a decision.</Text></View><Pressable onPress={loadKyc} style={s.refreshBtn}><Text style={s.refreshText}>{kycLoading ? 'Loading…' : 'Refresh'}</Text></Pressable></View>
           {kycLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : kycRows.length ? kycRows.map(row=><View key={row.id} style={s.kycCard}>
             <View style={s.panelHead}><Text style={s.queueTitle}>{row.legal_name || 'Name not supplied'}</Text><Text style={s.statusText}>{String(row.status || '').toUpperCase()}</Text></View>
