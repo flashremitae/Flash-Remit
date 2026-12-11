@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
@@ -26,6 +26,15 @@ export default function AdminDashboard() {
   const [allowed, setAllowed] = useState(false);
   const [active, setActive] = useState<SectionKey>('overview');
   const [adminEmail, setAdminEmail] = useState('');
+  const [adminRole, setAdminRole] = useState('');
+  const [metrics, setMetrics] = useState({ customers: '—', kyc: '—', deposits: '—' });
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [kycRows, setKycRows] = useState<any[]>([]);
+  const [kycLoading, setKycLoading] = useState(false);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [reviewBusy, setReviewBusy] = useState('');
+  const [dataError, setDataError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -36,6 +45,7 @@ export default function AdminDashboard() {
         .select('role').eq('user_id', userData.user.id).maybeSingle();
       if (!alive) return;
       setAdminEmail(userData.user.email || '');
+      setAdminRole(role?.role || '');
       setAllowed(!error && Boolean(role && ['super_admin', 'admin', 'compliance', 'operations', 'finance'].includes(role.role)));
       setChecking(false);
     })();
@@ -43,6 +53,43 @@ export default function AdminDashboard() {
   }, [router]);
 
   const signOut = async () => { await supabase.auth.signOut(); router.replace('/admin/login'); };
+  const loadOverview = async () => {
+    setRefreshing(true); setDataError('');
+    const [customers, kyc, deposits, notices] = await Promise.all([
+      supabase.from('profiles').select('user_id', { count: 'exact', head: true }),
+      supabase.from('kyc_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('deposit_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'under_review']),
+      supabase.from('admin_notifications').select('id,title,body,is_read,created_at,related_record_id').order('created_at', { ascending: false }).limit(6)
+    ]);
+    const err = customers.error || kyc.error || deposits.error || notices.error;
+    if (err) setDataError(err.message);
+    setMetrics({ customers: customers.error ? '!' : String(customers.count ?? 0), kyc: kyc.error ? '!' : String(kyc.count ?? 0), deposits: deposits.error ? '!' : String(deposits.count ?? 0) });
+    setNotifications(notices.data || []);
+    setRefreshing(false);
+  };
+  const loadKyc = async () => {
+    setKycLoading(true); setDataError('');
+    const { data, error } = await supabase.from('kyc_applications')
+      .select('id,user_id,legal_name,email,mobile_number,emirates_id_number,emirates_id_issue_date,emirates_id_expiry_date,employer_name,monthly_salary_aed,status,admin_notes,submitted_at,created_at')
+      .order('created_at', { ascending: false }).limit(50);
+    if (error) setDataError(error.message);
+    setKycRows(data || []); setKycLoading(false);
+  };
+  const reviewKyc = async (id: string, status: 'under_review' | 'approved' | 'rejected') => {
+    setReviewBusy(id); setDataError('');
+    const { error } = await supabase.from('kyc_applications').update({
+      status, admin_notes: (notes[id] || '').trim() || null,
+      reviewed_at: status === 'under_review' ? null : new Date().toISOString()
+    }).eq('id', id);
+    if (error) setDataError(error.message);
+    else { setKycRows(rows => rows.map(row => row.id === id ? { ...row, status, admin_notes: (notes[id] || '').trim() || null } : row)); await loadOverview(); }
+    setReviewBusy('');
+  };
+  useEffect(() => {
+    if (!allowed) return;
+    if (active === 'overview') loadOverview();
+    if (active === 'kyc') loadKyc();
+  }, [allowed, active]);
   const current = sections.find(item => item.key === active)!;
 
   if (checking) return <View style={s.loading}><ActivityIndicator color="#596B80" size="large"/><Text style={s.muted}>Checking administrator access…</Text></View>;
@@ -77,21 +124,41 @@ export default function AdminDashboard() {
       </ScrollView>}
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.headingRow}><View><Text style={s.eyebrow}>FLASH REMIT • UAE OPERATIONS</Text><Text style={s.pageTitle}>{current.label}</Text><Text style={s.pageSub}>{active==='overview'?'A clear view of compliance, deposits and transfer operations.':'Manage '+current.label.toLowerCase()+' in the Flash Remit operations workspace.'}</Text></View><View style={s.livePill}><View style={s.liveDot}/><Text style={s.liveText}>ADMIN AREA</Text></View></View>
+        {dataError ? <View style={s.errorBox}><Text style={s.errorText}>{dataError}</Text></View> : null}
         {active === 'overview' ? <>
-          <View style={s.notice}><Text style={s.noticeIcon}>i</Text><View style={{flex:1}}><Text style={s.noticeTitle}>Operational data is not connected yet</Text><Text style={s.noticeText}>This redesigned workspace is in place. Live customer, KYC, deposit and transfer figures will appear after the secure admin data policies and review workflows are implemented. No sample financial figures are shown.</Text></View></View>
+          <View style={s.panelHead}><Text style={s.panelTitle}>Live operational summary</Text><Pressable onPress={loadOverview} style={s.refreshBtn}><Text style={s.refreshText}>{refreshing ? 'Refreshing…' : 'Refresh'}</Text></Pressable></View>
           <View style={s.statsGrid}>
             {[
-              ['Customers','—','Registered accounts'],
-              ['KYC pending','—','Awaiting compliance review'],
-              ['Deposits pending','—','Awaiting funds verification'],
-              ['Transfers','—','Awaiting operations'],
+              ['Customers',metrics.customers,'Registered customer profiles'],
+              ['KYC pending',metrics.kyc,'Awaiting compliance review'],
+              ['Deposits pending',metrics.deposits,'Awaiting funds verification'],
+              ['Transfers','Not configured','No transfers table is set up yet'],
             ].map(([label,value,caption])=><View key={label} style={s.statCard}><Text style={s.statLabel}>{label}</Text><Text style={s.statValue}>{value}</Text><Text style={s.statCaption}>{caption}</Text></View>)}
           </View>
-          <View style={s.panel}><View style={s.panelHead}><View><Text style={s.panelTitle}>Priority work queue</Text><Text style={s.panelSub}>Review actions will appear here when workflows are connected.</Text></View><Text style={s.panelTag}>NOT CONNECTED</Text></View>
-            {[['Identity verification','KYC submissions and document checks','kyc'],['Deposit verification','Match customer receipts against cleared funds','deposits'],['Transfer operations','Monitor approved partner payout status','transfers']].map(([title,desc,key])=><Pressable key={key} onPress={()=>setActive(key as SectionKey)} style={s.queueRow}><View style={s.queueIcon}><Text style={s.queueIconText}>{key==='kyc'?'ID':key==='deposits'?'AED':'↗'}</Text></View><View style={{flex:1}}><Text style={s.queueTitle}>{title}</Text><Text style={s.queueDesc}>{desc}</Text></View><Text style={s.queueArrow}>›</Text></Pressable>)}
+          <View style={s.panel}><Text style={s.panelTitle}>Admin notifications</Text><Text style={s.panelSub}>Recent events recorded by the database.</Text>
+            {notifications.length ? notifications.map(n=><View key={n.id} style={s.notificationRow}><Text style={s.queueTitle}>{n.title}</Text><Text style={s.queueDesc}>{n.body}</Text><Text style={s.dateText}>{new Date(n.created_at).toLocaleString()}</Text></View>) : <Text style={s.panelSub}>No notifications have been recorded yet.</Text>}
           </View>
-          <View style={s.bottomGrid}><View style={s.panel}><Text style={s.panelTitle}>Control principles</Text><Text style={s.panelSub}>Every sensitive action must be authorized and auditable.</Text><Text style={s.bullet}>• KYC approval before wallet activation</Text><Text style={s.bullet}>• Verify cleared funds before crediting deposits</Text><Text style={s.bullet}>• Record all ledger changes with references</Text></View><View style={s.panel}><Text style={s.panelTitle}>Security status</Text><View style={s.securityRow}><View style={s.secureDot}/><Text style={s.securityText}>Role check enabled for this workspace</Text></View><Text style={s.panelSub}>Administrative data access and action permissions still need to be connected.</Text></View></View>
-        </> : <View style={s.panel}><Text style={s.panelTitle}>{current.label} module</Text><Text style={s.panelSub}>The redesigned navigation and workspace are ready. This module's live data, filters, detail views and authorized actions will be connected in the next implementation stage.</Text><View style={s.moduleLine}><Text style={s.moduleLineText}>No customer or financial records are exposed in this placeholder.</Text></View></View>}
+          <View style={s.panel}><Text style={s.panelTitle}>Priority work queue</Text>
+            {[['Identity verification','Open customer KYC submissions','kyc'],['Deposit verification','View pending deposit requests','deposits']].map(([title,desc,key])=><Pressable key={key} onPress={()=>setActive(key as SectionKey)} style={s.queueRow}><View style={s.queueIcon}><Text style={s.queueIconText}>{key==='kyc'?'ID':'AED'}</Text></View><View style={{flex:1}}><Text style={s.queueTitle}>{title}</Text><Text style={s.queueDesc}>{desc}</Text></View><Text style={s.queueArrow}>›</Text></Pressable>)}
+          </View>
+        </> : active === 'kyc' ? <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>Customer KYC applications</Text><Text style={s.panelSub}>Latest 50 applications. Only authorized compliance roles can change a decision.</Text></View><Pressable onPress={loadKyc} style={s.refreshBtn}><Text style={s.refreshText}>{kycLoading ? 'Loading…' : 'Refresh'}</Text></Pressable></View>
+          {kycLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : kycRows.length ? kycRows.map(row=><View key={row.id} style={s.kycCard}>
+            <View style={s.panelHead}><Text style={s.queueTitle}>{row.legal_name || 'Name not supplied'}</Text><Text style={s.statusText}>{String(row.status || '').toUpperCase()}</Text></View>
+            <Text style={s.queueDesc}>{row.email || 'No email'}  •  {row.mobile_number || 'No mobile'}</Text>
+            <Text style={s.detailText}>Emirates ID: {row.emirates_id_number || row.document_reference || '—'}</Text>
+            <Text style={s.detailText}>Issue: {row.emirates_id_issue_date || '—'}  |  Expiry: {row.emirates_id_expiry_date || '—'}</Text>
+            <Text style={s.detailText}>Employer: {row.employer_name || '—'}  |  Monthly salary: {row.monthly_salary_aed ? 'AED '+row.monthly_salary_aed : '—'}</Text>
+            <Text style={s.detailText}>Submitted: {row.submitted_at || row.created_at ? new Date(row.submitted_at || row.created_at).toLocaleString() : '—'}</Text>
+            <TextInput value={notes[row.id] ?? row.admin_notes ?? ''} onChangeText={value=>setNotes(old=>({...old,[row.id]:value}))} placeholder="Internal review notes" multiline style={s.notesInput}/>
+            {['super_admin','admin','compliance'].includes(adminRole) ? <View style={s.actionRow}>
+              <Pressable disabled={reviewBusy===row.id} onPress={()=>reviewKyc(row.id,'under_review')} style={s.secondaryAction}><Text style={s.secondaryActionText}>Mark reviewing</Text></Pressable>
+              <Pressable disabled={reviewBusy===row.id} onPress={()=>reviewKyc(row.id,'rejected')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject</Text></Pressable>
+              <Pressable disabled={reviewBusy===row.id} onPress={()=>reviewKyc(row.id,'approved')} style={s.approveAction}><Text style={s.approveActionText}>{reviewBusy===row.id?'Saving…':'Approve'}</Text></Pressable>
+            </View> : <Text style={s.panelSub}>Your role can view applications but cannot approve or reject them.</Text>}
+          </View>) : <Text style={s.panelSub}>No KYC applications found.</Text>}
+        </View> : active === 'deposits' ? <View style={s.panel}><Text style={s.panelTitle}>Deposit review</Text><Text style={s.panelSub}>Deposit requests are not yet connected to a funds-verification and wallet-credit workflow. No deposit will be approved or credited from this screen.</Text><Pressable onPress={loadOverview} style={s.refreshBtn}><Text style={s.refreshText}>Refresh summary</Text></Pressable></View>
+        : <View style={s.panel}><Text style={s.panelTitle}>{current.label} module</Text><Text style={s.panelSub}>Live records and authorized actions for this module have not yet been implemented.</Text><View style={s.moduleLine}><Text style={s.moduleLineText}>This section is not connected yet.</Text></View></View>}
         <Text style={s.footer}>FLASH REMIT ADMIN CONSOLE  •  ACCESS CONTROLLED  •  UAE</Text>
       </ScrollView>
     </View>
@@ -112,6 +179,7 @@ const s=StyleSheet.create({
  panel:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E8EDF4',borderRadius:12,padding:19,marginBottom:16},panelHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},panelTitle:{fontSize:14,fontWeight:'900',color:'#1B2B48'},panelSub:{fontSize:10,color:'#8792A3',lineHeight:17,marginTop:5},panelTag:{fontSize:8,fontWeight:'900',letterSpacing:.8,color:'#6D6D68',backgroundColor:'#F2F2F0',paddingHorizontal:9,paddingVertical:6,borderRadius:12},
  queueRow:{minHeight:66,flexDirection:'row',alignItems:'center',gap:12,borderTopWidth:1,borderTopColor:'#EFF2F6',marginTop:12,paddingTop:12},queueIcon:{width:34,height:34,borderRadius:9,backgroundColor:'#F1F2F3',alignItems:'center',justifyContent:'center'},queueIconText:{fontSize:10,fontWeight:'900',color:'#596B80'},queueTitle:{fontSize:11,fontWeight:'800',color:'#283750'},queueDesc:{fontSize:9,color:'#8792A3',marginTop:4},queueArrow:{fontSize:22,color:'#9AA5B5'},
  bottomGrid:{flexDirection:'row',flexWrap:'wrap',gap:14},bullet:{fontSize:10,color:'#65738A',marginTop:13},securityRow:{flexDirection:'row',alignItems:'center',marginTop:16},securityText:{fontSize:10,color:'#53647B',fontWeight:'700'},moduleLine:{backgroundColor:'#F6F8FC',padding:13,borderRadius:8,marginTop:18},moduleLineText:{fontSize:10,color:'#718096'},
+ errorBox:{backgroundColor:'#FFF1F0',borderColor:'#F1C7C4',borderWidth:1,borderRadius:8,padding:12,marginBottom:14},errorText:{fontSize:11,color:'#9B302B'},refreshBtn:{paddingVertical:8,paddingHorizontal:12,borderWidth:1,borderColor:'#D9E0E7',borderRadius:8},refreshText:{fontSize:10,color:'#46546A',fontWeight:'800'},notificationRow:{paddingVertical:12,borderTopWidth:1,borderTopColor:'#EFF2F6'},dateText:{fontSize:9,color:'#8A95A6',marginTop:5},kycCard:{borderTopWidth:1,borderTopColor:'#E9EDF1',paddingTop:16,marginTop:16},statusText:{fontSize:9,fontWeight:'900',color:'#596B80'},detailText:{fontSize:10,color:'#586579',marginTop:7,lineHeight:16},notesInput:{borderWidth:1,borderColor:'#DDE3E9',borderRadius:8,padding:10,minHeight:64,marginTop:12,textAlignVertical:'top',fontSize:11,color:'#283750'},actionRow:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:12},secondaryAction:{padding:10,borderRadius:7,backgroundColor:'#EEF1F4'},secondaryActionText:{fontSize:10,fontWeight:'800',color:'#46546A'},rejectAction:{padding:10,borderRadius:7,backgroundColor:'#FBEDEC'},rejectActionText:{fontSize:10,fontWeight:'800',color:'#9B302B'},approveAction:{padding:10,borderRadius:7,backgroundColor:'#E9F2EC'},approveActionText:{fontSize:10,fontWeight:'800',color:'#315D40'},
  footer:{textAlign:'center',fontSize:8,color:'#9AA5B5',letterSpacing:1,marginTop:12},
  denied:{flex:1,backgroundColor:'#F5F6F7',alignItems:'center',justifyContent:'center',padding:22},deniedCard:{width:'100%',maxWidth:440,backgroundColor:'#fff',padding:28,borderRadius:16,borderWidth:1,borderColor:'#E7ECF4'},brand:{fontSize:18,fontWeight:'900',color:'#14223D'},deniedTitle:{fontSize:23,fontWeight:'900',color:'#172742',marginTop:30,marginBottom:10},primaryBtn:{backgroundColor:'#596B80',borderRadius:9,padding:14,alignItems:'center',marginTop:22},primaryText:{color:'#fff',fontWeight:'900',fontSize:12}
 });
