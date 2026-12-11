@@ -13,7 +13,7 @@ const sections = [
   { key: 'beneficiaries', label: 'Beneficiaries', mark: '♙' },
   { key: 'reports', label: 'Reports', mark: '▥' },
   { key: 'settings', label: 'Settings', mark: '⚙' },
-  { key: 'admins', label: 'Admin access', mark: '⬡' },
+  { key: 'support', label: 'Support inbox', mark: '✉' },\n  { key: 'admins', label: 'Admin access', mark: '⬡' },
 ] as const;
 
 type SectionKey = typeof sections[number]['key'];
@@ -35,6 +35,10 @@ export default function AdminDashboard() {
   const [reviewBusy, setReviewBusy] = useState('');
   const [dataError, setDataError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [moduleRows, setModuleRows] = useState<any[]>([]);
+  const [moduleLoading, setModuleLoading] = useState(false);
+  const [moduleBusy, setModuleBusy] = useState('');
+
 
   useEffect(() => {
     let alive = true;
@@ -158,14 +162,32 @@ export default function AdminDashboard() {
             </View> : <Text style={s.panelSub}>Your role can view applications but cannot approve or reject them.</Text>}
           </View>) : <Text style={s.panelSub}>No KYC applications found.</Text>}
         </View> : active === 'deposits' ? <View style={s.panel}><Text style={s.panelTitle}>Deposit review</Text><Text style={s.panelSub}>Deposit requests are not yet connected to a funds-verification and wallet-credit workflow. No deposit will be approved or credited from this screen.</Text><Pressable onPress={loadOverview} style={s.refreshBtn}><Text style={s.refreshText}>Refresh summary</Text></Pressable></View>
-        : <View style={s.panel}><Text style={s.panelTitle}>{current.label} module</Text><Text style={s.panelSub}>Live records and authorized actions for this module have not yet been implemented.</Text><View style={s.moduleLine}><Text style={s.moduleLineText}>This section is not connected yet.</Text></View></View>}
+        : active === 'settings' ? <View style={s.panel}><Text style={s.panelTitle}>Platform settings</Text><Text style={s.panelSub}>No live FX provider, payout partner or regulatory configuration is enabled. Configure these only after partner and regulatory approvals.</Text><View style={s.moduleLine}><Text style={s.moduleLineText}>Transfers and exchange-rate execution are deliberately disabled.</Text></View></View>
+        : <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>Live records from Supabase. Showing up to 100 latest rows.</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+          {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id || row.user_id} style={s.recordRow}>
+            {active === 'customers' ? <>
+              <Text style={s.queueTitle}>{row.full_name || 'Customer name not supplied'}</Text><Text style={s.queueDesc}>Customer ID: {row.user_id}</Text><Text style={s.detailText}>Mobile: {row.phone || '—'}  •  Joined: {row.created_at ? new Date(row.created_at).toLocaleDateString() : '—'}</Text>
+            </> : active === 'deposits' ? <>
+              <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View><Text style={s.queueDesc}>{row.deposit_method.replace('_',' ')}  •  Customer: {row.user_id}</Text><Text style={s.detailText}>Payment reference: {row.payment_reference || '—'}</Text><Text style={s.detailText}>Receipt storage path: {row.receipt_path}</Text><Text style={s.detailText}>Submitted: {new Date(row.created_at).toLocaleString()}</Text><Text style={s.panelSub}>Read-only queue. Verify cleared funds independently before any wallet credit; automated approval is not enabled.</Text>
+            </> : active === 'wallets' ? <>
+              <View style={s.panelHead}><Text style={s.queueTitle}>{row.currency} wallet</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View><Text style={s.queueDesc}>Customer: {row.user_id}</Text><Text style={s.detailText}>Wallet ID: {row.id}  •  Created: {new Date(row.created_at).toLocaleDateString()}</Text>
+            </> : active === 'transfers' || active === 'reports' ? <>
+              <View style={s.panelHead}><Text style={s.queueTitle}>{row.entry_type.replace('_',' ').toUpperCase()} · {row.currency} {Number(row.amount).toFixed(2)}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View><Text style={s.queueDesc}>Customer: {row.user_id}</Text><Text style={s.detailText}>{row.description || 'Ledger entry'}  •  {new Date(row.created_at).toLocaleString()}</Text><Text style={s.detailText}>Reference: {row.reference_type || '—'} / {row.reference_id || '—'}</Text>
+            </> : active === 'beneficiaries' ? <>
+              <Text style={s.queueTitle}>{row.recipient_name}</Text><Text style={s.queueDesc}>{row.country_name} ({row.country_code}) · {row.payout_currency}</Text><Text style={s.detailText}>Method: {row.payout_method.replace('_',' ')}  •  Bank: {row.bank_name || '—'}</Text><Text style={s.detailText}>Customer: {row.user_id}</Text>
+            </> : active === 'support' ? <>
+              <View style={s.panelHead}><Text style={s.queueTitle}>{row.subject}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View><Text style={s.queueDesc}>{row.category} · Customer: {row.user_id}</Text><Text style={s.detailText}>{row.description}</Text><View style={s.actionRow}>{(['in_review','resolved','closed'] as const).map(status=><Pressable key={status} disabled={moduleBusy===row.id} onPress={()=>updateTicket(row.id,status)} style={s.secondaryAction}><Text style={s.secondaryActionText}>{status.replace('_',' ')}</Text></Pressable>)}</View>
+            </> : <Text style={s.detailText}>{JSON.stringify(row)}</Text>}
+          </View>) : <Text style={s.panelSub}>No records found in this section yet.</Text>}
+        </View>}
         <Text style={s.footer}>FLASH REMIT ADMIN CONSOLE  •  ACCESS CONTROLLED  •  UAE</Text>
       </ScrollView>
     </View>
   </SafeAreaView>;
 }
 
-const s=StyleSheet.create({
+const s=StyleSheet.create({\n recordRow:{borderTopWidth:1,borderTopColor:'#E9EDF1',paddingTop:14,marginTop:14},
  app:{flex:1,flexDirection:'row',backgroundColor:'#F5F6F7'},loading:{flex:1,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:'#F5F6F7'},muted:{color:'#718096',fontSize:14,lineHeight:22},
  sidebar:{width:258,backgroundColor:'#252B33',paddingHorizontal:17,paddingTop:25,paddingBottom:18},
  brandWrap:{flexDirection:'row',alignItems:'center',gap:11,paddingHorizontal:7,marginBottom:40},logoMark:{width:38,height:38,borderRadius:11,backgroundColor:'#596B80',alignItems:'center',justifyContent:'center'},logoMarkText:{fontSize:23,fontWeight:'900',color:'#fff'},brandSide:{fontSize:14,fontWeight:'900',letterSpacing:1,color:'#fff'},sideCaption:{fontSize:9,fontWeight:'800',letterSpacing:1.6,color:'#8291AB',marginTop:4},
