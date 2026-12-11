@@ -1,5 +1,6 @@
 
 name: Flash Remit TypeScript Check
+# Fresh verification run requested on 2026-12-12.
 
 on:
   push:
