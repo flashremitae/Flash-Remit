@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View, Pressable, TextInput, useWindowDimensions, Animated, Linking } from 'react-native';
+import { SafeAreaView, ScrollView, StyleSheet, Text, View, Pressable, TextInput, useWindowDimensions, Animated, Linking, Platform, ActivityIndicator } from 'react-native';
+import { useRouter } from 'expo-router';
+import { supabase } from '../lib/supabase';
 import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -23,7 +25,83 @@ const routes = [
   { code: 'ZAR', country: 'South Africa', flag: '🇿🇦', note: 'Additional route' },
 ];
 
+function NativeWelcome() {
+  const router = useRouter();
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      if (data.session) router.replace('/dashboard');
+      else setChecking(false);
+    }).catch(() => {
+      if (active) setChecking(false);
+    });
+    return () => { active = false; };
+  }, [router]);
+
+  if (checking) {
+    return <SafeAreaView style={nativeStyles.loading}><ActivityIndicator size="large" color="#D7A94B" /></SafeAreaView>;
+  }
+
+  return <SafeAreaView style={nativeStyles.page}>
+    <View style={nativeStyles.top}>
+      <View style={nativeStyles.logoMark}><Text style={nativeStyles.logoBolt}>↗</Text></View>
+      <Text style={nativeStyles.logo}>FLASH <Text style={nativeStyles.logoGold}>REMIT</Text></Text>
+      <Text style={nativeStyles.origin}>UAE  ·  INTERNATIONAL MONEY TRANSFERS</Text>
+    </View>
+    <View style={nativeStyles.hero}>
+      <View style={nativeStyles.orbitOuter}><View style={nativeStyles.orbitInner}><Text style={nativeStyles.globe}>◎</Text><View style={nativeStyles.globeDot} /></View></View>
+      <Text style={nativeStyles.title}>Your money.{ '\n' }Your world.</Text>
+      <Text style={nativeStyles.subtitle}>A simpler way to manage international money transfers from the UAE.</Text>
+    </View>
+    <View style={nativeStyles.features}>
+      <View style={nativeStyles.feature}><Text style={nativeStyles.featureIcon}>↗</Text><View style={nativeStyles.featureCopy}><Text style={nativeStyles.featureTitle}>Send with confidence</Text><Text style={nativeStyles.featureDesc}>Prepare transfers to supported destinations.</Text></View></View>
+      <View style={nativeStyles.feature}><Text style={nativeStyles.featureIcon}>◈</Text><View style={nativeStyles.featureCopy}><Text style={nativeStyles.featureTitle}>Track your activity</Text><Text style={nativeStyles.featureDesc}>Review requests and account updates in one place.</Text></View></View>
+      <View style={nativeStyles.feature}><Text style={nativeStyles.featureIcon}>⌑</Text><View style={nativeStyles.featureCopy}><Text style={nativeStyles.featureTitle}>Support when you need it</Text><Text style={nativeStyles.featureDesc}>Contact the Flash Remit team from your account.</Text></View></View>
+    </View>
+    <View style={nativeStyles.actions}>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/register')} style={nativeStyles.primary}><Text style={nativeStyles.primaryText}>Create your account</Text><Text style={nativeStyles.primaryArrow}>→</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/login')} style={nativeStyles.secondary}><Text style={nativeStyles.secondaryText}>I already have an account</Text></Pressable>
+    </View>
+    <Text style={nativeStyles.foot}>FLASH REMIT  ·  UAE</Text>
+  </SafeAreaView>;
+}
+
+const nativeStyles = StyleSheet.create({
+  loading:{flex:1,backgroundColor:'#101D2D',alignItems:'center',justifyContent:'center'},
+  page:{flex:1,backgroundColor:'#101D2D',paddingHorizontal:25,paddingTop:18,paddingBottom:18,justifyContent:'space-between'},
+  top:{alignItems:'center',paddingTop:12},
+  logoMark:{width:38,height:38,borderRadius:13,backgroundColor:'#D7A94B',alignItems:'center',justifyContent:'center',marginBottom:9},
+  logoBolt:{fontSize:24,fontWeight:'900',color:'#101D2D'},
+  logo:{fontSize:19,fontWeight:'900',letterSpacing:2,color:'#FFFFFF'},
+  logoGold:{color:'#D7A94B'},
+  origin:{fontSize:8,fontWeight:'800',letterSpacing:1.6,color:'#93A3B5',marginTop:8},
+  hero:{alignItems:'center',paddingVertical:10},
+  orbitOuter:{width:142,height:142,borderRadius:71,borderWidth:1,borderColor:'#38516A',alignItems:'center',justifyContent:'center',marginBottom:25},
+  orbitInner:{width:112,height:112,borderRadius:56,borderWidth:1,borderColor:'#D7A94B',backgroundColor:'#172A40',alignItems:'center',justifyContent:'center'},
+  globe:{fontSize:76,color:'#6DA9D8',fontWeight:'300',lineHeight:88},
+  globeDot:{position:'absolute',right:15,top:16,width:10,height:10,borderRadius:5,backgroundColor:'#D7A94B'},
+  title:{fontSize:36,lineHeight:42,fontWeight:'900',color:'#FFFFFF',textAlign:'center',letterSpacing:-1},
+  subtitle:{fontSize:14,lineHeight:22,color:'#B3C0CE',textAlign:'center',marginTop:13,maxWidth:310},
+  features:{gap:13,paddingVertical:8},
+  feature:{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:'#172A40',borderRadius:15,padding:14,borderWidth:1,borderColor:'#263D55'},
+  featureIcon:{width:38,height:38,borderRadius:12,backgroundColor:'#263D55',color:'#D7A94B',fontSize:22,textAlign:'center',textAlignVertical:'center',overflow:'hidden'},
+  featureCopy:{flex:1},
+  featureTitle:{fontSize:13,fontWeight:'800',color:'#FFFFFF'},
+  featureDesc:{fontSize:11,lineHeight:16,color:'#9EAFBF',marginTop:3},
+  actions:{gap:10,paddingTop:8},
+  primary:{height:54,borderRadius:15,backgroundColor:'#D7A94B',flexDirection:'row',alignItems:'center',justifyContent:'center',paddingHorizontal:18},
+  primaryText:{fontSize:14,fontWeight:'900',color:'#142235'},
+  primaryArrow:{position:'absolute',right:19,fontSize:20,fontWeight:'800',color:'#142235'},
+  secondary:{height:50,borderRadius:15,borderWidth:1,borderColor:'#53677C',alignItems:'center',justifyContent:'center'},
+  secondaryText:{fontSize:13,fontWeight:'800',color:'#FFFFFF'},
+  foot:{fontSize:9,fontWeight:'800',letterSpacing:2,color:'#71859A',textAlign:'center',paddingTop:8}
+});
+
 export default function HomePage() {
+  if (Platform.OS !== 'web') return <NativeWelcome />;
   const { width } = useWindowDimensions();
   const desktop = width >= 900;
   const [amount, setAmount] = useState('1000');
