@@ -141,8 +141,13 @@ export default function AdminDashboard() {
     if (reply.length < 2) { setDataError('Enter a reply of at least 2 characters.'); return; }
     setModuleBusy(id); setDataError('');
     const {error}=await supabase.from('support_tickets').update({staff_reply:reply}).eq('id',id);
-    if(error)setDataError(error.message);
-    else { setSupportReplies(old=>({...old,[id]:''})); await loadModule('support'); }
+    if(error) setDataError(error.message);
+    else {
+      setSupportReplies(old=>({...old,[id]:''}));
+      const {error: emailError}=await supabase.functions.invoke('notify-support-reply',{body:{ticket_id:id}});
+      if(emailError) setDataError('Reply saved, but the email alert was not sent. Email provider setup is still required.');
+      await loadModule('support');
+    }
     setModuleBusy('');
   };
 
