@@ -15,9 +15,10 @@ export default function KycApplication(){
  const [salary,setSalary]=useState('');
  const [busy,setBusy]=useState(false);
  const [status,setStatus]=useState('');
+ const [checking,setChecking]=useState(true);
  const [notice,setNotice]=useState('');
  const [bad,setBad]=useState(false);
- useEffect(()=>{(async()=>{const {data}=await supabase.auth.getUser();if(!data.user){router.replace('/login');return;}setEmail(data.user.email||'');const {data:existing}=await supabase.from('kyc_applications').select('legal_name,status').eq('user_id',data.user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(existing){setName(existing.legal_name||'');setStatus(existing.status||'');}})();},[router]);
+ useEffect(()=>{(async()=>{const {data}=await supabase.auth.getUser();if(!data.user){router.replace('/login');setChecking(false);return;}setEmail(data.user.email||'');const {data:existing}=await supabase.from('kyc_applications').select('legal_name,status').eq('user_id',data.user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(existing){setName(existing.legal_name||'');setStatus(existing.status||'');if(existing.status==='approved')router.replace('/dashboard');}setChecking(false);})();},[router]);
  const formatEmiratesId=(value:string)=>{const digits=value.replace(/\D/g,'').slice(0,15);const parts=[digits.slice(0,3),digits.slice(3,7),digits.slice(7,14),digits.slice(14,15)].filter(Boolean);return parts.join('-');};
  const submit=async()=>{
   setNotice('');setBad(false);
@@ -32,6 +33,7 @@ export default function KycApplication(){
   setBusy(false);
  };
  const field=(label:string,value:string,set:(v:string)=>void,placeholder:string,keyboardType:any='default')=><><Text style={s.label}>{label}</Text><TextInput value={value} onChangeText={set} placeholder={placeholder} keyboardType={keyboardType} style={s.input}/></>;
+ if(checking) return <SafeAreaView style={s.page}><ActivityIndicator size="large" color="#596B80" style={{marginTop:80}}/></SafeAreaView>;
  return <SafeAreaView style={s.page}><View style={s.nav}><Pressable onPress={()=>router.replace('/dashboard')}><Text style={s.navText}>← Dashboard</Text></Pressable><Text style={s.brand}>FLASH REMIT</Text><View/></View>
  <ScrollView contentContainerStyle={s.body}><Text style={s.kicker}>IDENTITY & COMPLIANCE</Text><Text style={s.title}>KYC verification</Text><Text style={s.intro}>Complete your details for review. You do not need to upload Emirates ID images at this stage. An administrator will review the information you submit.</Text>
  {status!==''&&<View style={s.status}><Text style={s.statusTitle}>Current application: {status.replace('_',' ').toUpperCase()}</Text><Text style={s.hint}>Your submitted details are subject to administrator verification.</Text></View>}
