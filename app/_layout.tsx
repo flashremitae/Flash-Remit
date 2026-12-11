@@ -28,8 +28,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready) return;
-    const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register';
-    if (!signedIn && !publicRoute) router.replace('/login');
+    const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/admin/login';
+    if (!signedIn && !publicRoute) router.replace(pathname.startsWith('/admin') ? '/admin/login' : '/login');
     else if (signedIn && (pathname === '/login' || pathname === '/register')) router.replace('/dashboard');
   }, [ready, signedIn, pathname, router]);
 
