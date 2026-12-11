@@ -7,7 +7,7 @@ const categories = [
  ['account','Account access'],['kyc','Identity verification (KYC)'],['deposit','Cash / bank deposit'],
  ['wallet','AED wallet'],['transfer','Money transfer'],['beneficiary','Beneficiary'],['technical','Website / technical'],['other','Other']
 ] as const;
-type Ticket = { id:string; subject:string; category:string; description:string; status:string; created_at:string };
+type Ticket = { id:string; subject:string; category:string; description:string; status:string; created_at:string; staff_reply?:string|null; staff_replied_at?:string|null };
 
 export default function CustomerSupport(){
  const router=useRouter();
@@ -56,7 +56,7 @@ export default function CustomerSupport(){
     <Pressable onPress={submit} disabled={sending} style={[s.submit,sending&&{opacity:.6}]}>{sending?<ActivityIndicator color="#fff"/>:<Text style={s.submitText}>Submit complaint</Text>}</Pressable>
    </View>
    <View style={s.card}><View style={s.listHead}><Text style={s.sectionTitle}>My support requests</Text><Pressable onPress={load}><Text style={s.refresh}>Refresh</Text></Pressable></View>
-    {loading?<ActivityIndicator color="#66717E"/>:tickets.length===0?<Text style={s.empty}>You haven't submitted any support requests yet.</Text>:tickets.map(ticket=><View key={ticket.id} style={s.ticket}><View style={s.ticketTop}><Text style={s.ticketSubject}>{ticket.subject}</Text><Text style={s.status}>{ticket.status.replace('_',' ')}</Text></View><Text style={s.ticketMeta}>{categories.find(x=>x[0]===ticket.category)?.[1]||ticket.category} · {new Date(ticket.created_at).toLocaleDateString()}</Text><Text style={s.ticketDesc}>{ticket.description}</Text></View>)}
+    {loading?<ActivityIndicator color="#66717E"/>:tickets.length===0?<Text style={s.empty}>You haven't submitted any support requests yet.</Text>:tickets.map(ticket=><View key={ticket.id} style={s.ticket}><View style={s.ticketTop}><Text style={s.ticketSubject}>{ticket.subject}</Text><Text style={s.status}>{ticket.status.replace('_',' ')}</Text></View><Text style={s.ticketMeta}>{categories.find(x=>x[0]===ticket.category)?.[1]||ticket.category} · {new Date(ticket.created_at).toLocaleDateString()}</Text><Text style={s.ticketDesc}>{ticket.description}</Text>{ticket.staff_reply?<View style={s.message}><Text style={s.label}>REPLY FROM FLASH REMIT</Text><Text style={s.messageText}>{ticket.staff_reply}</Text>{ticket.staff_replied_at?<Text style={s.ticketMeta}>Replied {new Date(ticket.staff_replied_at).toLocaleString()}</Text>:null}</View>:null}</View>)}
    </View>
    <Text style={s.foot}>For urgent safety or account-security concerns, do not share passwords or one-time verification codes in a complaint.</Text>
   </ScrollView>
