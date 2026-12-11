@@ -13,7 +13,8 @@ const sections = [
   { key: 'beneficiaries', label: 'Beneficiaries', mark: '♙' },
   { key: 'reports', label: 'Reports', mark: '▥' },
   { key: 'settings', label: 'Settings', mark: '⚙' },
-  { key: 'support', label: 'Support inbox', mark: '✉' },\n  { key: 'admins', label: 'Admin access', mark: '⬡' },
+  { key: 'support', label: 'Support inbox', mark: '✉' },
+  { key: 'admins', label: 'Admin access', mark: '⬡' },
 ] as const;
 
 type SectionKey = typeof sections[number]['key'];
@@ -188,7 +189,8 @@ export default function AdminDashboard() {
   </SafeAreaView>;
 }
 
-const s=StyleSheet.create({\n recordRow:{borderTopWidth:1,borderTopColor:'#E9EDF1',paddingTop:14,marginTop:14},
+const s=StyleSheet.create({
+ recordRow:{borderTopWidth:1,borderTopColor:'#E9EDF1',paddingTop:14,marginTop:14},
  app:{flex:1,flexDirection:'row',backgroundColor:'#F5F6F7'},loading:{flex:1,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:'#F5F6F7'},muted:{color:'#718096',fontSize:14,lineHeight:22},
  sidebar:{width:258,backgroundColor:'#252B33',paddingHorizontal:17,paddingTop:25,paddingBottom:18},
  brandWrap:{flexDirection:'row',alignItems:'center',gap:11,paddingHorizontal:7,marginBottom:40},logoMark:{width:38,height:38,borderRadius:11,backgroundColor:'#596B80',alignItems:'center',justifyContent:'center'},logoMarkText:{fontSize:23,fontWeight:'900',color:'#fff'},brandSide:{fontSize:14,fontWeight:'900',letterSpacing:1,color:'#fff'},sideCaption:{fontSize:9,fontWeight:'800',letterSpacing:1.6,color:'#8291AB',marginTop:4},
