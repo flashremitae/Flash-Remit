@@ -119,7 +119,7 @@ export default function AdminDashboard() {
       deposits: supabase.from('deposit_requests').select('*').order('created_at',{ascending:false}).limit(100),
       wallets: supabase.from('wallets').select('*').order('created_at',{ascending:false}).limit(100),
       transfers: supabase.from('wallet_transfers').select('*').order('created_at',{ascending:false}).limit(100),
-      remittances: supabase.from('remittance_requests').select('*').order('created_at',{ascending:false}).limit(100),
+      remittances: supabase.from('remittance_requests').select('*,beneficiaries(recipient_name,country_name,payout_method,bank_name,bank_account_reference,iban,mobile_number)').order('created_at',{ascending:false}).limit(100),
       beneficiaries: supabase.from('beneficiaries').select('*').order('created_at',{ascending:false}).limit(100),
       reports: supabase.from('wallet_transactions').select('*').order('created_at',{ascending:false}).limit(100),
       support: supabase.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(100),
@@ -279,7 +279,7 @@ export default function AdminDashboard() {
             const set=(key:string,value:string)=>setRemittanceInputs(old=>({...old,[row.id]:{...(old[row.id]||v),[key]:value}}));
             return <View key={row.id} style={s.recordRow}>
               <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount_aed).toFixed(2)} request</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
-              <Text style={s.queueDesc}>Customer: {row.user_id} · Beneficiary: {row.beneficiary_id}</Text>
+              <Text style={s.queueDesc}>Customer: {row.user_id} · Beneficiary: {row.beneficiaries?.recipient_name || row.beneficiary_id} · {row.beneficiaries?.country_name || ''}</Text>
               <Text style={s.detailText}>Destination currency: {row.payout_currency} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
               {['pending','processing'].includes(row.status) ? <>
                 <TextInput value={v.fee} onChangeText={x=>set('fee',x)} placeholder="Processing fee (AED)" keyboardType="decimal-pad" style={s.notesInput}/>
