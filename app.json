@@ -9,6 +9,12 @@
     "android": {
       "package": "com.flashremit.app",
       "versionCode": 1
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "web": {
+      "bundler": "metro"
     }
   }
 }
