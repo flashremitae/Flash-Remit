@@ -1,23 +1,133 @@
-import React from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
-export default function Dashboard(){
- const router=useRouter();
- const signOut=async()=>{await supabase.auth.signOut();router.replace('/');};
- return <SafeAreaView style={s.page}>
-  <View style={s.nav}><Text style={s.logo}>FLASH <Text style={{color:'#596B80'}}>REMIT</Text></Text><Pressable onPress={signOut}><Text style={s.link}>Sign out</Text></Pressable></View>
-  <View style={s.body}><View style={s.supportRow}><View><Text style={s.kicker}>CUSTOMER AREA</Text></View><Pressable style={s.supportButton} onPress={()=>router.push('/support')}><Text style={s.supportButtonText}>Customer support & complaints</Text></Pressable></View><Text style={s.title}>Your dashboard</Text>
-   <Text style={s.desc}>Your account is signed in. Complete identity verification before wallet deposits and transfers become available.</Text>
-   <View style={s.card}><Text style={s.cardTitle}>KYC verification</Text><Text style={s.desc}>Submit your personal, Emirates ID and employment details for manual administrator review. No ID image upload is required at this stage.</Text><Pressable style={s.kycButton} onPress={()=>router.push('/kyc')}><Text style={s.kycButtonText}>Open KYC verification</Text></Pressable></View>
-  </View>
- </SafeAreaView>;
+type KycStatus = 'pending' | 'under_review' | 'approved' | 'rejected' | '';
+type Wallet = { id: string; currency: string; status: string };
+
+export default function Dashboard() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [kycStatus, setKycStatus] = useState<KycStatus>('');
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
+  const [customerName, setCustomerName] = useState('');
+  const [loadError, setLoadError] = useState('');
+
+  const loadAccount = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) {
+      router.replace('/login');
+      return;
+    }
+    const [profileResult, kycResult] = await Promise.all([
+      supabase.from('profiles').select('full_name').eq('user_id', auth.user.id).maybeSingle(),
+      supabase.from('kyc_applications').select('status').eq('user_id', auth.user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (profileResult.error) setLoadError(profileResult.error.message);
+    if (kycResult.error) setLoadError(kycResult.error.message);
+    setCustomerName(profileResult.data?.full_name || '');
+    const status = (kycResult.data?.status || '') as KycStatus;
+    setKycStatus(status);
+
+    if (status === 'approved') {
+      const { data: walletData, error: walletError } = await supabase.from('wallets')
+        .select('id,currency,status').eq('user_id', auth.user.id).maybeSingle();
+      if (walletError) setLoadError(walletError.message);
+      setWallet(walletData || null);
+      if (walletData) {
+        const { data: entries, error: ledgerError } = await supabase.from('wallet_transactions')
+          .select('entry_type,amount,status').eq('wallet_id', walletData.id).eq('status', 'posted');
+        if (ledgerError) setLoadError(ledgerError.message);
+        else {
+          const total = (entries || []).reduce((sum, entry) => {
+            const amount = Number(entry.amount) || 0;
+            return sum + (entry.entry_type === 'deposit_credit' || entry.entry_type === 'refund_credit' ? amount : -amount);
+          }, 0);
+          setBalance(total);
+        }
+      } else setBalance(null);
+    } else {
+      setWallet(null);
+      setBalance(null);
+    }
+    setLoading(false);
+  }, [router]);
+
+  useEffect(() => { loadAccount(); }, [loadAccount]);
+
+  const signOut = async () => { await supabase.auth.signOut(); router.replace('/'); };
+  const statusLabel = kycStatus ? kycStatus.replace('_', ' ').toUpperCase() : 'NOT SUBMITTED';
+
+  return <SafeAreaView style={s.page}>
+    <View style={s.nav}>
+      <Text style={s.logo}>FLASH <Text style={{ color: '#596B80' }}>REMIT</Text></Text>
+      <Pressable onPress={signOut}><Text style={s.link}>Sign out</Text></Pressable>
+    </View>
+    <ScrollView contentContainerStyle={s.body}>
+      <View style={s.supportRow}>
+        <View><Text style={s.kicker}>CUSTOMER AREA</Text><Text style={s.title}>Your dashboard</Text></View>
+        <Pressable style={s.supportButton} onPress={() => router.push('/support')}><Text style={s.supportButtonText}>Support & complaints</Text></Pressable>
+      </View>
+      {customerName ? <Text style={s.welcome}>Welcome, {customerName}</Text> : null}
+      <Pressable onPress={loadAccount} style={s.refresh}><Text style={s.refreshText}>{loading ? 'Refreshing account…' : 'Refresh account status'}</Text></Pressable>
+      {loadError ? <View style={s.error}><Text style={s.errorText}>{loadError}</Text></View> : null}
+      {loading ? <ActivityIndicator size="large" color="#596B80" style={{ marginTop: 28 }} /> : <>
+        <View style={s.statusCard}>
+          <View style={s.statusTop}><Text style={s.cardTitle}>Identity verification</Text><Text style={[s.badge, kycStatus === 'approved' ? s.badgeGood : s.badgeNeutral]}>{statusLabel}</Text></View>
+          <Text style={s.desc}>{kycStatus === 'approved' ? 'Your identity verification is approved. Your AED wallet and eligible account features are now available.' : kycStatus === 'pending' || kycStatus === 'under_review' ? 'Your KYC application is awaiting review. Wallet funding and remittance features will appear after approval.' : kycStatus === 'rejected' ? 'Your KYC application was not approved. Please contact support for guidance before submitting updated information.' : 'Complete identity verification to unlock your AED wallet and remittance features.'}</Text>
+          {kycStatus !== 'approved' ? <Pressable style={s.primaryButton} onPress={() => router.push('/kyc')}><Text style={s.primaryText}>{kycStatus === 'pending' || kycStatus === 'under_review' ? 'View KYC application' : 'Complete KYC verification'}</Text></Pressable> : <Pressable style={s.secondaryButton} onPress={() => router.push('/kyc')}><Text style={s.secondaryText}>View KYC details</Text></Pressable>}
+        </View>
+
+        {kycStatus === 'approved' ? <>
+          <Text style={s.sectionTitle}>Your remittance account</Text>
+          <View style={s.walletCard}>
+            <Text style={s.walletLabel}>AED WALLET</Text>
+            {wallet ? <>
+              <Text style={s.balance}>{balance === null ? '—' : 'AED ' + balance.toLocaleString('en-AE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</Text>
+              <Text style={s.walletCaption}>Available ledger balance · {wallet.status.toUpperCase()}</Text>
+            </> : <Text style={s.walletCaption}>Your KYC is approved. Your wallet is being prepared. Refresh shortly.</Text>}
+          </View>
+          <Text style={s.sectionTitle}>Account features</Text>
+          <View style={s.featureGrid}>
+            <View style={s.featureCard}><Text style={s.featureIcon}>＋</Text><Text style={s.featureTitle}>Add money</Text><Text style={s.featureDesc}>Bank transfer and cash deposit options</Text><Text style={s.featureSoon}>Deposit workflow in progress</Text></View>
+            <View style={s.featureCard}><Text style={s.featureIcon}>◎</Text><Text style={s.featureTitle}>Beneficiaries</Text><Text style={s.featureDesc}>Manage recipients for your transfers</Text><Text style={s.featureSoon}>Recipient management in progress</Text></View>
+            <View style={s.featureCard}><Text style={s.featureIcon}>⇄</Text><Text style={s.featureTitle}>Send money</Text><Text style={s.featureDesc}>UAE to supported destination countries</Text><Text style={s.featureSoon}>Transfer service not enabled yet</Text></View>
+            <View style={s.featureCard}><Text style={s.featureIcon}>▤</Text><Text style={s.featureTitle}>Transaction history</Text><Text style={s.featureDesc}>Your posted wallet activity</Text><Text style={s.featureSoon}>Full history screen in progress</Text></View>
+          </View>
+          <Text style={s.disclaimer}>Your KYC approval does not mean transfers are live. Funding and remittance services will be enabled only after the required operational, partner and regulatory arrangements are in place.</Text>
+        </> : null}
+      </>}
+    </ScrollView>
+  </SafeAreaView>;
 }
-const s=StyleSheet.create({
- page:{flex:1,backgroundColor:'#F5F6F7'},nav:{height:76,backgroundColor:'#fff',paddingHorizontal:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
- logo:{fontWeight:'900',fontSize:19,color:'#101B35'},link:{color:'#1455E8',fontWeight:'800'},body:{padding:26},
- kicker:{color:'#1455E8',fontSize:11,fontWeight:'900',letterSpacing:1.4},title:{fontSize:34,fontWeight:'900',color:'#14213D',marginTop:12},
- desc:{fontSize:14,lineHeight:22,color:'#647084',marginTop:12},card:{backgroundColor:'#fff',borderRadius:15,borderWidth:1,borderColor:'#E8EDF5',padding:22,marginTop:28},
- cardTitle:{fontSize:18,fontWeight:'900',color:'#14213D'},note:{fontSize:12,color:'#65717D',fontWeight:'700',marginTop:18},supportRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12},supportButton:{paddingVertical:10,paddingHorizontal:13,borderRadius:8,borderWidth:1,borderColor:'#DDE2E7',backgroundColor:'#fff'},supportButtonText:{fontSize:11,color:'#475565',fontWeight:'800'},kycButton:{alignSelf:'flex-start',paddingVertical:11,paddingHorizontal:15,backgroundColor:'#465565',borderRadius:8,marginTop:18},kycButtonText:{fontSize:11,color:'#fff',fontWeight:'800'}
+
+const s = StyleSheet.create({
+  page:{flex:1,backgroundColor:'#F5F6F7'},
+  nav:{height:76,backgroundColor:'#fff',paddingHorizontal:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  logo:{fontWeight:'900',fontSize:19,color:'#101B35'},link:{color:'#596B80',fontWeight:'800'},
+  body:{width:'100%',maxWidth:900,alignSelf:'center',padding:22,paddingBottom:48},
+  kicker:{color:'#687482',fontSize:11,fontWeight:'900',letterSpacing:1.4},title:{fontSize:32,fontWeight:'900',color:'#14213D',marginTop:8},
+  welcome:{fontSize:14,color:'#647084',marginTop:8},desc:{fontSize:13,lineHeight:21,color:'#647084',marginTop:10},
+  supportRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12},
+  supportButton:{paddingVertical:10,paddingHorizontal:13,borderRadius:8,borderWidth:1,borderColor:'#DDE2E7',backgroundColor:'#fff'},
+  supportButtonText:{fontSize:11,color:'#475565',fontWeight:'800'},
+  refresh:{alignSelf:'flex-start',marginTop:14,paddingVertical:7},refreshText:{fontSize:11,color:'#596B80',fontWeight:'800'},
+  statusCard:{backgroundColor:'#fff',borderRadius:14,borderWidth:1,borderColor:'#E5E8EB',padding:20,marginTop:18},
+  statusTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'},
+  cardTitle:{fontSize:17,fontWeight:'900',color:'#26313B'},badge:{fontSize:10,fontWeight:'900',paddingVertical:6,paddingHorizontal:9,borderRadius:12,overflow:'hidden'},
+  badgeGood:{backgroundColor:'#E8F1EA',color:'#315D40'},badgeNeutral:{backgroundColor:'#EEF0F2',color:'#536170'},
+  primaryButton:{alignSelf:'flex-start',paddingVertical:11,paddingHorizontal:15,backgroundColor:'#465565',borderRadius:8,marginTop:16},
+  primaryText:{fontSize:11,color:'#fff',fontWeight:'800'},secondaryButton:{alignSelf:'flex-start',paddingVertical:10,paddingHorizontal:14,borderWidth:1,borderColor:'#DDE2E7',borderRadius:8,marginTop:14},
+  secondaryText:{fontSize:11,color:'#475565',fontWeight:'800'},sectionTitle:{fontSize:18,fontWeight:'900',color:'#26313B',marginTop:25,marginBottom:12},
+  walletCard:{backgroundColor:'#29384A',borderRadius:14,padding:22},walletLabel:{fontSize:10,color:'#D4DCE5',fontWeight:'900',letterSpacing:1.3},
+  balance:{fontSize:30,color:'#fff',fontWeight:'900',marginTop:12},walletCaption:{fontSize:11,color:'#D4DCE5',marginTop:7},
+  featureGrid:{flexDirection:'row',flexWrap:'wrap',gap:12},featureCard:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E5E8EB',borderRadius:12,padding:16,width:'48%',minWidth:145,flexGrow:1},
+  featureIcon:{fontSize:22,color:'#596B80',fontWeight:'700'},featureTitle:{fontSize:14,color:'#26313B',fontWeight:'900',marginTop:10},
+  featureDesc:{fontSize:11,color:'#647084',lineHeight:17,marginTop:6},featureSoon:{fontSize:9,color:'#7A8794',fontWeight:'800',marginTop:12},
+  disclaimer:{fontSize:10,color:'#7A8794',lineHeight:16,marginTop:18},
+  error:{padding:12,backgroundColor:'#FBEDEC',borderRadius:8,marginTop:10},errorText:{fontSize:11,color:'#9B302B'}
 });
