@@ -2,12 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
+import FlashRemitSplash from '../components/FlashRemitSplash';
 
 export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const [introFinished, setIntroFinished] = useState(false);
+
+  useEffect(() => {
+    const introTimer = setTimeout(() => setIntroFinished(true), 2700);
+    return () => clearTimeout(introTimer);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -16,6 +23,8 @@ export default function RootLayout() {
         setSignedIn(Boolean(data.session));
         setReady(true);
       }
+    }).catch(() => {
+      if (mounted) setReady(true);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (mounted) setSignedIn(Boolean(session));
@@ -27,16 +36,13 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !introFinished) return;
     const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/admin/login';
     if (!signedIn && !publicRoute) router.replace(pathname.startsWith('/admin') ? '/admin/login' : '/login');
     else if (signedIn && (pathname === '/login' || pathname === '/register')) router.replace('/dashboard');
-  }, [ready, signedIn, pathname, router]);
+  }, [ready, introFinished, signedIn, pathname, router]);
 
-  if (!ready) {
-    return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F5F8FF' }}>
-      <ActivityIndicator size="large" color="#1455E8" />
-    </View>;
-  }
+  if (!ready || !introFinished) return <FlashRemitSplash />;
+
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }} />;
 }
