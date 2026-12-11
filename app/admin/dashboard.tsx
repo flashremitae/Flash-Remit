@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
@@ -39,6 +39,8 @@ export default function AdminDashboard() {
   const [moduleRows, setModuleRows] = useState<any[]>([]);
   const [moduleLoading, setModuleLoading] = useState(false);
   const [moduleBusy, setModuleBusy] = useState('');
+  const [depositNotes, setDepositNotes] = useState<Record<string,string>>({});
+  const [depositConfirmed, setDepositConfirmed] = useState<Record<string,boolean>>({});
 
 
   useEffect(() => {
@@ -90,10 +92,58 @@ export default function AdminDashboard() {
     else { setKycRows(rows => rows.map(row => row.id === id ? { ...row, status, admin_notes: (notes[id] || '').trim() || null } : row)); await loadOverview(); }
     setReviewBusy('');
   };
+
+  const loadModule = async (section: SectionKey) => {
+    setModuleLoading(true); setDataError('');
+    const queries: Record<string, any> = {
+      customers: supabase.from('profiles').select('*').order('created_at',{ascending:false}).limit(100),
+      deposits: supabase.from('deposit_requests').select('*').order('created_at',{ascending:false}).limit(100),
+      wallets: supabase.from('wallets').select('*').order('created_at',{ascending:false}).limit(100),
+      transfers: supabase.from('wallet_transfers').select('*').order('created_at',{ascending:false}).limit(100),
+      beneficiaries: supabase.from('beneficiaries').select('*').order('created_at',{ascending:false}).limit(100),
+      reports: supabase.from('wallet_transactions').select('*').order('created_at',{ascending:false}).limit(100),
+      support: supabase.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(100),
+      admins: supabase.from('user_roles').select('*').order('created_at',{ascending:false}).limit(100)
+    };
+    const query = queries[section];
+    if (!query) { setModuleRows([]); setModuleLoading(false); return; }
+    const {data,error}=await query;
+    if(error)setDataError(error.message);
+    setModuleRows(data||[]);
+    setModuleLoading(false);
+  };
+
+  const updateTicket = async (id: string, status: 'in_review'|'resolved'|'closed') => {
+    setModuleBusy(id); setDataError('');
+    const {error}=await supabase.from('support_tickets').update({status}).eq('id',id);
+    if(error)setDataError(error.message); else await loadModule('support');
+    setModuleBusy('');
+  };
+
+  const reviewDeposit = async (id: string, decision: 'under_review'|'approved'|'rejected') => {
+    if (decision === 'approved' && !depositConfirmed[id]) {
+      setDataError('Tick the cleared-funds confirmation before approving this deposit.');
+      return;
+    }
+    setModuleBusy(id); setDataError('');
+    const {error}=await supabase.rpc('admin_review_deposit',{
+      p_deposit_id:id,p_decision:decision,p_notes:(depositNotes[id]||'').trim()||null,
+      p_confirmed_funds:decision==='approved' && depositConfirmed[id]===true
+    });
+    if(error)setDataError(error.message); else { setDepositConfirmed(old=>({...old,[id]:false})); await loadModule('deposits'); await loadOverview(); }
+    setModuleBusy('');
+  };
+
+  const openDepositReceipt = async (path: string) => {
+    const {data,error}=await supabase.storage.from('flash-remit-deposits').createSignedUrl(path,60);
+    if(error){setDataError(error.message);return;}
+    if(data?.signedUrl) await Linking.openURL(data.signedUrl);
+  };
   useEffect(() => {
     if (!allowed) return;
     if (active === 'overview') loadOverview();
     if (active === 'kyc') loadKyc();
+    if (['customers','deposits','wallets','transfers','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
   }, [allowed, active]);
   const current = sections.find(item => item.key === active)!;
 
@@ -137,7 +187,7 @@ export default function AdminDashboard() {
               ['Customers',metrics.customers,'Registered customer profiles'],
               ['KYC pending',metrics.kyc,'Awaiting compliance review'],
               ['Deposits pending',metrics.deposits,'Awaiting funds verification'],
-              ['Transfers','Not configured','No transfers table is set up yet'],
+              ['Transfers','Live','Internal AED wallet transfers'],
             ].map(([label,value,caption])=><View key={label} style={s.statCard}><Text style={s.statLabel}>{label}</Text><Text style={s.statValue}>{value}</Text><Text style={s.statCaption}>{caption}</Text></View>)}
           </View>
           <View style={s.panel}><Text style={s.panelTitle}>Admin notifications</Text><Text style={s.panelSub}>Recent events recorded by the database.</Text>
@@ -171,7 +221,22 @@ export default function AdminDashboard() {
             {active === 'customers' ? <>
               <Text style={s.queueTitle}>{row.full_name || 'Customer name not supplied'}</Text><Text style={s.queueDesc}>Customer ID: {row.user_id}</Text><Text style={s.detailText}>Mobile: {row.phone || '—'}  •  Joined: {row.created_at ? new Date(row.created_at).toLocaleDateString() : '—'}</Text>
             </> : active === 'deposits' ? <>
-              <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View><Text style={s.queueDesc}>{row.deposit_method.replace('_',' ')}  •  Customer: {row.user_id}</Text><Text style={s.detailText}>Payment reference: {row.payment_reference || '—'}</Text><Text style={s.detailText}>Receipt storage path: {row.receipt_path}</Text><Text style={s.detailText}>Submitted: {new Date(row.created_at).toLocaleString()}</Text><Text style={s.panelSub}>Read-only queue. Verify cleared funds independently before any wallet credit; automated approval is not enabled.</Text>
+              <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+              <Text style={s.queueDesc}>{row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
+              <Text style={s.detailText}>Payment reference: {row.payment_reference || '—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
+              <Pressable onPress={()=>openDepositReceipt(row.receipt_path)} style={s.refreshBtn}><Text style={s.refreshText}>View private receipt</Text></Pressable>
+              {['pending','under_review'].includes(row.status) ? <>
+                <TextInput value={depositNotes[row.id]||''} onChangeText={v=>setDepositNotes(old=>({...old,[row.id]:v}))} placeholder="Internal review notes" multiline style={s.notesInput}/>
+                <Pressable onPress={()=>setDepositConfirmed(old=>({...old,[row.id]:!old[row.id]}))} style={s.confirmRow}><Text style={s.confirmMark}>{depositConfirmed[row.id]?'☑':'☐'}</Text><Text style={s.detailText}>I independently confirm cleared funds have actually arrived.</Text></Pressable>
+                <View style={s.actionRow}>
+                  <Pressable disabled={moduleBusy===row.id} onPress={()=>reviewDeposit(row.id,'under_review')} style={s.secondaryAction}><Text style={s.secondaryActionText}>Mark reviewing</Text></Pressable>
+                  <Pressable disabled={moduleBusy===row.id} onPress={()=>reviewDeposit(row.id,'rejected')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject</Text></Pressable>
+                  <Pressable disabled={moduleBusy===row.id||!depositConfirmed[row.id]} onPress={()=>reviewDeposit(row.id,'approved')} style={[s.approveAction,(!depositConfirmed[row.id]||moduleBusy===row.id)&&{opacity:.4}]}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':'Approve & credit wallet'}</Text></Pressable>
+                </View>
+              </> : <Text style={s.panelSub}>This deposit has already been reviewed. Wallet credit reference: {row.wallet_transaction_id||'—'}</Text>}
+            </> : active === 'transfers' ? <>
+              <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toFixed(2)} internal transfer</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+              <Text style={s.detailText}>Sender: {row.sender_user_id}</Text><Text style={s.detailText}>Recipient: {row.recipient_user_id}</Text><Text style={s.detailText}>Reference: {row.id} · {new Date(row.created_at).toLocaleString()}</Text>
             </> : active === 'wallets' ? <>
               <View style={s.panelHead}><Text style={s.queueTitle}>{row.currency} wallet</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View><Text style={s.queueDesc}>Customer: {row.user_id}</Text><Text style={s.detailText}>Wallet ID: {row.id}  •  Created: {new Date(row.created_at).toLocaleDateString()}</Text>
             </> : active === 'reports' ? <>
