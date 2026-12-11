@@ -43,6 +43,7 @@ export default function AdminDashboard() {
   const [moduleBusy, setModuleBusy] = useState('');
   const [depositNotes, setDepositNotes] = useState<Record<string,string>>({});
   const [depositConfirmed, setDepositConfirmed] = useState<Record<string,boolean>>({});
+  const [supportReplies, setSupportReplies] = useState<Record<string,string>>({});
 
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export default function AdminDashboard() {
   };
   const openNotification = async (item: any) => {
     await markNotificationRead(item.id);
-    setActive(item.event_type === 'kyc_submitted' ? 'kyc' : 'deposits');
+    setActive(item.event_type === 'kyc_submitted' ? 'kyc' : item.event_type === 'support_submitted' ? 'support' : 'deposits');
   };
   const loadOverview = async () => {
     setRefreshing(true); setDataError('');
@@ -135,6 +136,15 @@ export default function AdminDashboard() {
     if(error)setDataError(error.message); else await loadModule('support');
     setModuleBusy('');
   };
+  const sendSupportReply = async (id: string) => {
+    const reply = (supportReplies[id] || '').trim();
+    if (reply.length < 2) { setDataError('Enter a reply of at least 2 characters.'); return; }
+    setModuleBusy(id); setDataError('');
+    const {error}=await supabase.from('support_tickets').update({staff_reply:reply}).eq('id',id);
+    if(error)setDataError(error.message);
+    else { setSupportReplies(old=>({...old,[id]:''})); await loadModule('support'); }
+    setModuleBusy('');
+  };
 
   const reviewDeposit = async (id: string, decision: 'under_review'|'approved'|'rejected') => {
     if (decision === 'approved' && !depositConfirmed[id]) {
@@ -165,10 +175,11 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (!allowed) return;
     const channel = supabase.channel('flash-remit-admin-notifications')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_notifications' }, () => { loadNotifications(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_notifications' }, () => { loadOverview(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => { if (active === 'support') loadModule('support'); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [allowed]);
+  }, [allowed, active]);
   const current = sections.find(item => item.key === active)!;
 
   if (checking) return <View style={s.loading}><ActivityIndicator color="#596B80" size="large"/><Text style={s.muted}>Checking administrator access…</Text></View>;
@@ -296,7 +307,12 @@ export default function AdminDashboard() {
             </> : active === 'beneficiaries' ? <>
               <Text style={s.queueTitle}>{row.recipient_name}</Text><Text style={s.queueDesc}>{row.country_name} ({row.country_code}) · {row.payout_currency}</Text><Text style={s.detailText}>Method: {row.payout_method.replace('_',' ')}  •  Bank: {row.bank_name || '—'}</Text><Text style={s.detailText}>Customer: {row.user_id}</Text>
             </> : active === 'support' ? <>
-              <View style={s.panelHead}><Text style={s.queueTitle}>{row.subject}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View><Text style={s.queueDesc}>{row.category} · Customer: {row.user_id}</Text><Text style={s.detailText}>{row.description}</Text><View style={s.actionRow}>{(['in_review','resolved','closed'] as const).map(status=><Pressable key={status} disabled={moduleBusy===row.id} onPress={()=>updateTicket(row.id,status)} style={s.secondaryAction}><Text style={s.secondaryActionText}>{status.replace('_',' ')}</Text></Pressable>)}</View>
+              <View style={s.panelHead}><Text style={s.queueTitle}>{row.subject}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+              <Text style={s.queueDesc}>{row.category} · Customer: {row.user_id} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
+              <Text style={s.detailText}>{row.description}</Text>
+              {row.staff_reply ? <View style={s.moduleLine}><Text style={s.moduleLineText}>LATEST STAFF REPLY · {row.staff_replied_at ? new Date(row.staff_replied_at).toLocaleString() : ''}</Text><Text style={s.detailText}>{row.staff_reply}</Text></View> : <Text style={s.panelSub}>No staff reply has been sent yet.</Text>}
+              <TextInput value={supportReplies[row.id] ?? ''} onChangeText={value=>setSupportReplies(old=>({...old,[row.id]:value}))} placeholder="Write a reply visible to the customer" multiline style={s.notesInput}/>
+              <View style={s.actionRow}><Pressable disabled={moduleBusy===row.id} onPress={()=>sendSupportReply(row.id)} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Sending…':'Send reply'}</Text></Pressable>{(['in_review','resolved','closed'] as const).map(status=><Pressable key={status} disabled={moduleBusy===row.id} onPress={()=>updateTicket(row.id,status)} style={s.secondaryAction}><Text style={s.secondaryActionText}>{status.replace('_',' ')}</Text></Pressable>)}</View>
             </> : <Text style={s.detailText}>{JSON.stringify(row)}</Text>}
           </View>) : <Text style={s.panelSub}>No records found in this section yet.</Text>}
         </View>}
