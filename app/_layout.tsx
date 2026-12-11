@@ -44,5 +44,5 @@ export default function RootLayout() {
 
   if (!ready || !introFinished) return <FlashRemitSplash />;
 
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' } }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#FFFFFF' }, animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }} />;
 }
