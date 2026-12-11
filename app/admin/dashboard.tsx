@@ -212,8 +212,29 @@ export default function AdminDashboard() {
               <Pressable disabled={reviewBusy===row.id} onPress={()=>reviewKyc(row.id,'approved')} style={s.approveAction}><Text style={s.approveActionText}>{reviewBusy===row.id?'Saving…':'Approve'}</Text></Pressable>
             </View> : <Text style={s.panelSub}>Your role can view applications but cannot approve or reject them.</Text>}
           </View>) : <Text style={s.panelSub}>No KYC applications found.</Text>}
-        </View> : active === 'deposits' ? <View style={s.panel}><Text style={s.panelTitle}>Deposit review</Text><Text style={s.panelSub}>Deposit requests are not yet connected to a funds-verification and wallet-credit workflow. No deposit will be approved or credited from this screen.</Text><Pressable onPress={loadOverview} style={s.refreshBtn}><Text style={s.refreshText}>Refresh summary</Text></Pressable></View>
-        : active === 'transfers' ? <View style={s.panel}><Text style={s.panelTitle}>Transfer processing is not configured</Text><Text style={s.panelSub}>There is no transfers table or approved payout-provider connection in this project yet. This screen will not display wallet ledger entries as transfers, and it cannot initiate or mark any remittance as paid.</Text></View>
+        </View> : active === 'deposits' || active === 'transfers' ? <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>{active==='deposits'?'Review deposit evidence and credit only after independently confirming cleared funds.':'Internal AED wallet transfers recorded in the ledger. These are not international payouts.'}</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+          {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
+            {active==='deposits' ? <>
+              <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+              <Text style={s.queueDesc}>{row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
+              <Text style={s.detailText}>Payment reference: {row.payment_reference||'—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
+              <Pressable onPress={()=>openDepositReceipt(row.receipt_path)} style={s.refreshBtn}><Text style={s.refreshText}>View private receipt</Text></Pressable>
+              {['pending','under_review'].includes(row.status) ? <>
+                <TextInput value={depositNotes[row.id]||''} onChangeText={v=>setDepositNotes(old=>({...old,[row.id]:v}))} placeholder="Internal review notes" multiline style={s.notesInput}/>
+                <Pressable onPress={()=>setDepositConfirmed(old=>({...old,[row.id]:!old[row.id]}))} style={s.confirmRow}><Text style={s.confirmMark}>{depositConfirmed[row.id]?'☑':'☐'}</Text><Text style={s.detailText}>I independently confirm cleared funds have actually arrived.</Text></Pressable>
+                <View style={s.actionRow}>
+                  <Pressable disabled={moduleBusy===row.id} onPress={()=>reviewDeposit(row.id,'under_review')} style={s.secondaryAction}><Text style={s.secondaryActionText}>Mark reviewing</Text></Pressable>
+                  <Pressable disabled={moduleBusy===row.id} onPress={()=>reviewDeposit(row.id,'rejected')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject</Text></Pressable>
+                  <Pressable disabled={moduleBusy===row.id||!depositConfirmed[row.id]} onPress={()=>reviewDeposit(row.id,'approved')} style={[s.approveAction,(!depositConfirmed[row.id]||moduleBusy===row.id)&&{opacity:.4}]}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':'Approve & credit wallet'}</Text></Pressable>
+                </View>
+              </> : <Text style={s.panelSub}>Reviewed. Wallet credit transaction: {row.wallet_transaction_id||'—'}</Text>}
+            </> : <>
+              <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toFixed(2)} internal transfer</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+              <Text style={s.detailText}>Sender: {row.sender_user_id}</Text><Text style={s.detailText}>Recipient: {row.recipient_user_id}</Text><Text style={s.detailText}>Reference: {row.id} · {new Date(row.created_at).toLocaleString()}</Text>
+            </>}
+          </View>) : <Text style={s.panelSub}>No records found.</Text>}
+        </View>
         : active === 'settings' ? <View style={s.panel}><Text style={s.panelTitle}>Platform settings</Text><Text style={s.panelSub}>No live FX provider, payout partner or regulatory configuration is enabled. Configure these only after partner and regulatory approvals.</Text><View style={s.moduleLine}><Text style={s.moduleLineText}>Transfers and exchange-rate execution are deliberately disabled.</Text></View></View>
         : <View style={s.panel}>
           <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>Live records from Supabase. Showing up to 100 latest rows.</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
