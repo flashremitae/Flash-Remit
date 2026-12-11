@@ -28,7 +28,7 @@ export default function AdminDashboard() {
   const [active, setActive] = useState<SectionKey>('overview');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminRole, setAdminRole] = useState('');
-  const [metrics, setMetrics] = useState({ customers: '—', kyc: '—', deposits: '—' });
+  const [metrics, setMetrics] = useState({ customers: '—', kyc: '—', deposits: '—', transfers: '—' });
   const [notifications, setNotifications] = useState<any[]>([]);
   const [kycRows, setKycRows] = useState<any[]>([]);
   const [kycLoading, setKycLoading] = useState(false);
@@ -62,15 +62,16 @@ export default function AdminDashboard() {
   const signOut = async () => { await supabase.auth.signOut(); router.replace('/admin/login'); };
   const loadOverview = async () => {
     setRefreshing(true); setDataError('');
-    const [customers, kyc, deposits, notices] = await Promise.all([
+    const [customers, kyc, deposits, transfers, notices] = await Promise.all([
       supabase.from('profiles').select('user_id', { count: 'exact', head: true }),
       supabase.from('kyc_applications').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
       supabase.from('deposit_requests').select('id', { count: 'exact', head: true }).in('status', ['pending', 'under_review']),
+      supabase.from('wallet_transfers').select('id', { count: 'exact', head: true }),
       supabase.from('admin_notifications').select('id,title,body,is_read,created_at,related_record_id').order('created_at', { ascending: false }).limit(6)
     ]);
-    const err = customers.error || kyc.error || deposits.error || notices.error;
+    const err = customers.error || kyc.error || deposits.error || transfers.error || notices.error;
     if (err) setDataError(err.message);
-    setMetrics({ customers: customers.error ? '!' : String(customers.count ?? 0), kyc: kyc.error ? '!' : String(kyc.count ?? 0), deposits: deposits.error ? '!' : String(deposits.count ?? 0) });
+    setMetrics({ customers: customers.error ? '!' : String(customers.count ?? 0), kyc: kyc.error ? '!' : String(kyc.count ?? 0), deposits: deposits.error ? '!' : String(deposits.count ?? 0), transfers: transfers.error ? '!' : String(transfers.count ?? 0) });
     setNotifications(notices.data || []);
     setRefreshing(false);
   };
@@ -187,7 +188,7 @@ export default function AdminDashboard() {
               ['Customers',metrics.customers,'Registered customer profiles'],
               ['KYC pending',metrics.kyc,'Awaiting compliance review'],
               ['Deposits pending',metrics.deposits,'Awaiting funds verification'],
-              ['Transfers','Live','Internal AED wallet transfers'],
+              ['Wallet transfers',metrics.transfers,'Internal AED wallet transfers'],
             ].map(([label,value,caption])=><View key={label} style={s.statCard}><Text style={s.statLabel}>{label}</Text><Text style={s.statValue}>{value}</Text><Text style={s.statCaption}>{caption}</Text></View>)}
           </View>
           <View style={s.panel}><Text style={s.panelTitle}>Admin notifications</Text><Text style={s.panelSub}>Recent events recorded by the database.</Text>
