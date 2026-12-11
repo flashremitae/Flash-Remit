@@ -76,11 +76,11 @@ export default function Dashboard() {
       <Pressable onPress={loadAccount} style={s.refresh}><Text style={s.refreshText}>{loading ? 'Refreshing account…' : 'Refresh account status'}</Text></Pressable>
       {loadError ? <View style={s.error}><Text style={s.errorText}>{loadError}</Text></View> : null}
       {loading ? <ActivityIndicator size="large" color="#596B80" style={{ marginTop: 28 }} /> : <>
-        <View style={s.statusCard}>
-          <View style={s.statusTop}><Text style={s.cardTitle}>Identity verification</Text><Text style={[s.badge, kycStatus === 'approved' ? s.badgeGood : s.badgeNeutral]}>{statusLabel}</Text></View>
-          <Text style={s.desc}>{kycStatus === 'approved' ? 'Your identity verification is approved. Your AED wallet and eligible account features are now available.' : kycStatus === 'pending' || kycStatus === 'under_review' ? 'Your KYC application is awaiting review. Wallet funding and remittance features will appear after approval.' : kycStatus === 'rejected' ? 'Your KYC application was not approved. Please contact support for guidance before submitting updated information.' : 'Complete identity verification to unlock your AED wallet and remittance features.'}</Text>
-          {kycStatus !== 'approved' ? <Pressable style={s.primaryButton} onPress={() => router.push('/kyc')}><Text style={s.primaryText}>{kycStatus === 'pending' || kycStatus === 'under_review' ? 'View KYC application' : 'Complete KYC verification'}</Text></Pressable> : <Pressable style={s.secondaryButton} onPress={() => router.push('/kyc')}><Text style={s.secondaryText}>View KYC details</Text></Pressable>}
-        </View>
+        {kycStatus !== 'approved' ? <View style={s.statusCard}>
+          <View style={s.statusTop}><Text style={s.cardTitle}>Identity verification</Text><Text style={[s.badge, s.badgeNeutral]}>{statusLabel}</Text></View>
+          <Text style={s.desc}>{kycStatus === 'pending' || kycStatus === 'under_review' ? 'Your KYC application is awaiting review. Wallet funding and remittance features will appear after approval.' : kycStatus === 'rejected' ? 'Your KYC application was not approved. Please contact support for guidance before submitting updated information.' : 'Complete identity verification to unlock your AED wallet and remittance features.'}</Text>
+          <Pressable style={s.primaryButton} onPress={() => router.push('/kyc')}><Text style={s.primaryText}>{kycStatus === 'pending' || kycStatus === 'under_review' ? 'View KYC application' : 'Complete KYC verification'}</Text></Pressable>
+        </View> : null}
 
         {kycStatus === 'approved' ? <>
           <Text style={s.sectionTitle}>Your remittance account</Text>
