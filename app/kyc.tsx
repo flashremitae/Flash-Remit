@@ -18,15 +18,16 @@ export default function KycApplication(){
  const [notice,setNotice]=useState('');
  const [bad,setBad]=useState(false);
  useEffect(()=>{(async()=>{const {data}=await supabase.auth.getUser();if(!data.user){router.replace('/login');return;}setEmail(data.user.email||'');const {data:existing}=await supabase.from('kyc_applications').select('legal_name,status').eq('user_id',data.user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(existing){setName(existing.legal_name||'');setStatus(existing.status||'');}})();},[router]);
+ const formatEmiratesId=(value:string)=>{const digits=value.replace(/\\D/g,'').slice(0,15);const parts=[digits.slice(0,3),digits.slice(3,7),digits.slice(7,14),digits.slice(14,15)].filter(Boolean);return parts.join('-');};
  const submit=async()=>{
   setNotice('');setBad(false);
-  if(!name.trim()||!email.trim()||!mobile.trim()||!/^[0-9]{15}$/.test(idNumber)||!issue||!expiry||!employer.trim()||!salary.trim()){setBad(true);setNotice('Please complete all fields. Enter the Emirates ID as 15 digits without spaces or hyphens.');return;}
+  if(!name.trim()||!email.trim()||!mobile.trim()||!/^784-\\d{4}-\\d{7}-\\d$/.test(formatEmiratesId(idNumber))||!issue||!expiry||!employer.trim()||!salary.trim()){setBad(true);setNotice('Please complete all fields. Enter the Emirates ID in the format 784-1234-5678912-3.');return;}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(issue)||!/^\d{4}-\d{2}-\d{2}$/.test(expiry)||expiry<=issue){setBad(true);setNotice('Enter valid dates in YYYY-MM-DD format. Expiry must be after issue date.');return;}
   const amount=Number(salary);if(!Number.isFinite(amount)||amount<=0){setBad(true);setNotice('Enter a valid monthly salary in AED.');return;}
   setBusy(true);
   const {data}=await supabase.auth.getUser();
   if(!data.user){setBusy(false);router.replace('/login');return;}
-  const {error}=await supabase.from('kyc_applications').insert({user_id:data.user.id,legal_name:name.trim(),email:email.trim(),mobile_number:mobile.trim(),document_type:'emirates_id',document_reference:idNumber,emirates_id_number:idNumber,emirates_id_issue_date:issue,emirates_id_expiry_date:expiry,employer_name:employer.trim(),monthly_salary_aed:amount,status:'pending'});
+  const {error}=await supabase.from('kyc_applications').insert({user_id:data.user.id,legal_name:name.trim(),email:email.trim(),mobile_number:mobile.trim(),document_type:'emirates_id',document_reference:idNumber.replace(/\\D/g,''),emirates_id_number:idNumber.replace(/\\D/g,''),emirates_id_issue_date:issue,emirates_id_expiry_date:expiry,employer_name:employer.trim(),monthly_salary_aed:amount,status:'pending'});
   if(error){setBad(true);setNotice(error.message);}else{setStatus('pending');setNotice('Your KYC details have been submitted for administrator review.');}
   setBusy(false);
  };
@@ -39,7 +40,7 @@ export default function KycApplication(){
  {field('EMAIL ADDRESS',email,setEmail,'Email address','email-address')}
  {field('MOBILE NUMBER',mobile,setMobile,'UAE mobile number','phone-pad')}
  <Text style={s.section}>Emirates ID details</Text>
- {field('EMIRATES ID NUMBER (15 DIGITS)',idNumber,setIdNumber,'784XXXXXXXXXXXX','number-pad')}
+ <Text style={s.label}>EMIRATES ID NUMBER</Text><TextInput value={idNumber} onChangeText={v=>setIdNumber(formatEmiratesId(v))} placeholder="784-1234-5678912-3" keyboardType="number-pad" maxLength={18} style={s.input}/>
  {field('DATE OF ISSUE (YYYY-MM-DD)',issue,setIssue,'2025-01-31')}
  {field('DATE OF EXPIRY (YYYY-MM-DD)',expiry,setExpiry,'2027-01-31')}
  <Text style={s.section}>Employment & income</Text>
