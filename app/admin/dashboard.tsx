@@ -174,7 +174,11 @@ export default function AdminDashboard() {
     if (action === 'complete' && !values.reference.trim()) { setDataError('Enter the Remitly reference before completing the payout.'); return; }
     setModuleBusy(id); setDataError('');
     const {error}=await supabase.rpc('admin_process_remittance',{p_request_id:id,p_action:action,p_fee_aed:Number(values.fee||0),p_exchange_rate:values.rate?Number(values.rate):null,p_recipient_amount:values.recipient?Number(values.recipient):null,p_remittance_reference:values.reference.trim()||null,p_notes:values.notes.trim()||null});
-    if(error)setDataError(error.message); else { await loadModule('remittances'); await loadOverview(); }
+    if(error)setDataError(error.message); else {
+      const {error:emailError}=await supabase.functions.invoke('notify-remittance-status',{body:{request_id:id}});
+      if(emailError)setDataError('Remittance status saved, but the customer email could not be sent. Check Resend configuration and function logs.');
+      await loadModule('remittances'); await loadOverview();
+    }
     setModuleBusy('');
   };
 
