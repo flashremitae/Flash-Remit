@@ -12,7 +12,7 @@ export default function WalletHistory() {
   if(!userData.user){router.replace('/login');return;}
   const {data:wallet,error:walletError}=await supabase.from('wallets').select('id').eq('user_id',userData.user.id).eq('currency','AED').maybeSingle();
   if(walletError||!wallet){setError(walletError?.message||'AED wallet not found.');setBusy(false);return;}
-  const {data,error:queryError}=await supabase.from('wallet_transactions').select('id,entry_type,amount,currency,status,description,created_at,reference_id').eq('wallet_id',wallet.id).order('created_at',{ascending:false}).limit(100);
+  const {data,error:queryError}=await supabase.from('wallet_transactions').select('id,entry_type,amount,currency,status,description,created_at,reference_id').eq('wallet_id',wallet.id).eq('status','posted').order('created_at',{ascending:false}).limit(100);
   if(queryError)setError(queryError.message);else setRows((data||[]) as Entry[]);
   setBusy(false);
  },[router]);
