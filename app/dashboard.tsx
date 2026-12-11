@@ -45,7 +45,7 @@ export default function Dashboard() {
         else {
           const total = (entries || []).reduce((sum, entry) => {
             const amount = Number(entry.amount) || 0;
-            return sum + (entry.entry_type === 'deposit_credit' || entry.entry_type === 'refund_credit' ? amount : -amount);
+            return sum + (entry.entry_type === 'deposit_credit' || entry.entry_type === 'refund_credit' || entry.entry_type === 'transfer_credit' ? amount : -amount);
           }, 0);
           setBalance(total);
         }
@@ -93,10 +93,10 @@ export default function Dashboard() {
           </View>
           <Text style={s.sectionTitle}>Account features</Text>
           <View style={s.featureGrid}>
-            <View style={s.featureCard}><Text style={s.featureIcon}>＋</Text><Text style={s.featureTitle}>Add money</Text><Text style={s.featureDesc}>Bank transfer and cash deposit options</Text><Text style={s.featureSoon}>Deposit workflow in progress</Text></View>
-            <View style={s.featureCard}><Text style={s.featureIcon}>◎</Text><Text style={s.featureTitle}>Beneficiaries</Text><Text style={s.featureDesc}>Manage recipients for your transfers</Text><Text style={s.featureSoon}>Recipient management in progress</Text></View>
-            <View style={s.featureCard}><Text style={s.featureIcon}>⇄</Text><Text style={s.featureTitle}>Send money</Text><Text style={s.featureDesc}>UAE to supported destination countries</Text><Text style={s.featureSoon}>Transfer service not enabled yet</Text></View>
-            <View style={s.featureCard}><Text style={s.featureIcon}>▤</Text><Text style={s.featureTitle}>Transaction history</Text><Text style={s.featureDesc}>Your posted wallet activity</Text><Text style={s.featureSoon}>Full history screen in progress</Text></View>
+            <Pressable style={s.featureCard} onPress={() => router.push('/wallet-deposit')}><Text style={s.featureIcon}>＋</Text><Text style={s.featureTitle}>Add money</Text><Text style={s.featureDesc}>Bank transfer and cash deposit requests</Text><Text style={s.featureSoon}>Open deposit options ›</Text></Pressable>
+            <Pressable style={s.featureCard} onPress={() => router.push('/beneficiaries')}><Text style={s.featureIcon}>◎</Text><Text style={s.featureTitle}>Beneficiaries</Text><Text style={s.featureDesc}>Manage recipients for international transfers</Text><Text style={s.featureSoon}>Manage beneficiaries ›</Text></Pressable>
+            <Pressable style={s.featureCard} onPress={() => router.push('/wallet-transfer')}><Text style={s.featureIcon}>⇄</Text><Text style={s.featureTitle}>Send money</Text><Text style={s.featureDesc}>Transfer AED to another eligible Flash Remit wallet by mobile number</Text><Text style={s.featureSoon}>Send to a Flash Remit wallet ›</Text></Pressable>
+            <Pressable style={s.featureCard} onPress={() => router.push('/wallet-history')}><Text style={s.featureIcon}>▤</Text><Text style={s.featureTitle}>Transaction history</Text><Text style={s.featureDesc}>View posted wallet activity</Text><Text style={s.featureSoon}>View transaction history ›</Text></Pressable>
           </View>
           <Text style={s.disclaimer}>Your KYC approval does not mean transfers are live. Funding and remittance services will be enabled only after the required operational, partner and regulatory arrangements are in place.</Text>
         </> : null}
