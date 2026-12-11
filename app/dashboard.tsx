@@ -105,11 +105,26 @@ export default function Dashboard() {
         </> : null}
       </>}
     </ScrollView>
+    <View style={s.bottomTabs}>
+      {[
+        { label: 'Home', icon: '⌂', route: '/dashboard', active: true },
+        { label: 'Recipients', icon: '◎', route: '/beneficiaries', active: false },
+        { label: 'Activity', icon: '▤', route: '/remittance-history', active: false },
+        { label: 'Support', icon: '?', route: '/support', active: false },
+      ].map((tab) => (
+        <Pressable key={tab.label} style={s.tabItem} onPress={() => router.replace(tab.route as never)} accessibilityRole="button" accessibilityLabel={tab.label}>
+          <Text style={[s.tabIcon, tab.active && s.tabIconActive]}>{tab.icon}</Text>
+          <Text style={[s.tabLabel, tab.active && s.tabLabelActive]}>{tab.label}</Text>
+        </Pressable>
+      ))}
+    </View>
   </SafeAreaView>;
 }
 
 const s = StyleSheet.create({
   page:{flex:1,backgroundColor:'#F5F6F7'},
+  bottomTabs:{height:66,backgroundColor:'#FFFFFF',borderTopWidth:1,borderTopColor:'#E5E9ED',flexDirection:'row',alignItems:'center',justifyContent:'space-around',paddingBottom:4},
+  tabItem:{flex:1,alignItems:'center',justifyContent:'center',gap:3},tabIcon:{fontSize:21,color:'#8793A0',fontWeight:'700'},tabIconActive:{color:'#D6A640'},tabLabel:{fontSize:10,color:'#8793A0',fontWeight:'700'},tabLabelActive:{color:'#17283D'},
   nav:{height:76,backgroundColor:'#fff',paddingHorizontal:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   logo:{fontWeight:'900',fontSize:19,color:'#101B35'},link:{color:'#596B80',fontWeight:'800'},
   body:{width:'100%',maxWidth:900,alignSelf:'center',padding:22,paddingBottom:48},
