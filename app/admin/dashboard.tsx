@@ -256,6 +256,7 @@ export default function AdminDashboard() {
     if (!allowed) return;
     const channel = supabase.channel('flash-remit-admin-notifications')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_notifications' }, () => { loadOverview(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'deposit_requests' }, () => { if (['deposits','addFunds'].includes(active)) loadModule(active); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => { if (active === 'support') loadModule('support'); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'remittance_requests' }, () => { if (['remittances','cancellations','refunds'].includes(active)) loadModule(active); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'remittance_cancellation_requests' }, () => { if (active === 'cancellations') loadModule('cancellations'); })
