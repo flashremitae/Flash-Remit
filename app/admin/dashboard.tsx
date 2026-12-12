@@ -201,6 +201,7 @@ export default function AdminDashboard() {
     const channel = supabase.channel('flash-remit-admin-notifications')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_notifications' }, () => { loadOverview(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => { if (active === 'support') loadModule('support'); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'remittance_requests' }, () => { if (active === 'remittances') loadModule('remittances'); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [allowed, active]);
@@ -287,7 +288,8 @@ export default function AdminDashboard() {
             return <View key={row.id} style={s.recordRow}>
               <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount_aed).toFixed(2)} request</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
               <Text style={s.queueDesc}>Customer: {row.user_id} · Beneficiary: {row.beneficiaries?.recipient_name || row.beneficiary_id} · {row.beneficiaries?.country_name || ''}</Text>
-              <Text style={s.detailText}>Destination currency: {row.payout_currency} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
+              <Text style={s.detailText}>Transfer: AED {Number(row.amount_aed||0).toFixed(2)} · Fee: AED {Number(row.fee_aed||0).toFixed(2)} · Total collected: AED {Number(row.total_payable_aed||0).toFixed(2)}</Text>
+              <Text style={s.detailText}>Payout currency: {row.payout_currency} · Quoted rate: {row.exchange_rate||'—'} · Estimated recipient amount: {row.recipient_amount?Number(row.recipient_amount).toFixed(2):'—'} {row.payout_currency} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
               {['pending','processing'].includes(row.status) ? <>
                 <Text style={s.detailText}>Customer fee locked at submission: AED {Number(row.fee_aed||0).toFixed(2)} (includes VAT where applicable).</Text>
                 <TextInput value={v.rate} onChangeText={x=>set('rate',x)} placeholder="Actual Remitly exchange rate" keyboardType="decimal-pad" style={s.notesInput}/>
