@@ -25,6 +25,20 @@ export default function RemittanceHistory(){
   setLoading(false);
  },[router]);
  useEffect(()=>{load();},[load]);
+ useEffect(()=>{
+  let channel:any=null;let cancelled=false;
+  const connect=async()=>{
+   const {data}=await supabase.auth.getUser();if(cancelled||!data.user)return;
+   const {data:wallet}=await supabase.from('wallets').select('id').eq('user_id',data.user.id).eq('currency','AED').eq('status','active').maybeSingle();
+   if(cancelled)return;
+   channel=supabase.channel('customer-remittance-live-'+data.user.id)
+    .on('postgres_changes',{event:'*',schema:'public',table:'remittance_requests',filter:'user_id=eq.'+data.user.id},()=>{load();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'wallet_transactions',...(wallet?.id?{filter:'wallet_id=eq.'+wallet.id}:{})},()=>{load();})
+    .subscribe();
+  };
+  connect();
+  return()=>{cancelled=true;if(channel)supabase.removeChannel(channel);};
+ },[load]);
  useEffect(()=>{let active=true;const loadRate=async()=>{setRateLoading(true);setRateError('');try{const response=await fetch('https://open.er-api.com/v6/latest/AED');if(!response.ok)throw new Error('Live exchange rate is temporarily unavailable.');const data=await response.json();if(data.result!=='success'||!data.rates)throw new Error('Live exchange rate is temporarily unavailable.');if(active){setRates(data.rates);setRateUpdated(data.time_last_update_utc||new Date().toISOString());}}catch(e:any){if(active)setRateError(e?.message||'Could not load latest exchange rates.');}finally{if(active)setRateLoading(false);}};loadRate();const timer=setInterval(loadRate,15*60*1000);return()=>{active=false;clearInterval(timer);};},[]);
  const selectedBeneficiary=beneficiaries.find(x=>x.id===selected);
  const selectedRate=selectedBeneficiary?Number(rates[selectedBeneficiary.payout_currency]||0):0;
