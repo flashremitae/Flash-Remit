@@ -46,6 +46,7 @@ export default function AdminDashboard() {
   const [moduleBusy, setModuleBusy] = useState('');
   const [depositNotes, setDepositNotes] = useState<Record<string,string>>({});
   const [depositConfirmed, setDepositConfirmed] = useState<Record<string,boolean>>({});
+  const [cancellationPayoutConfirmed, setCancellationPayoutConfirmed] = useState<Record<string,boolean>>({});
   const [supportReplies, setSupportReplies] = useState<Record<string,string>>({});
   const [remittanceInputs, setRemittanceInputs] = useState<Record<string,{fee:string;rate:string;recipient:string;reference:string;notes:string}>>({});
   const [remittancePool,setRemittancePool] = useState({admin_pool_balance:0,holding_balance:0});
