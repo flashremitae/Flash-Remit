@@ -186,7 +186,7 @@ export default function AdminDashboard() {
       setDepositConfirmed(old=>({...old,[id]:false}));
       const deposit = moduleRows.find(row => row.id === id);
       await loadModule('deposits'); await loadOverview();
-      if (deposit && decision !== 'under_review') await sendCustomerPush(deposit.user_id, decision === 'approved' ? 'Deposit approved' : 'Deposit not approved', decision === 'approved' ? 'Your deposit has been verified and your wallet has been credited.' : 'Your deposit request was not approved. Open the app to review the details.', 'deposit_' + decision, id, '/history');
+      if (deposit && decision !== 'under_review') await sendCustomerPush(deposit.user_id, decision === 'approved' ? 'Deposit approved' : 'Deposit not approved', decision === 'approved' ? 'Your deposit has been verified and your wallet has been credited.' : 'Your deposit request was not approved. Open the app to review the details.', 'deposit_' + decision, id, '/wallet-history');
     }
     setModuleBusy('');
   };
@@ -211,7 +211,7 @@ export default function AdminDashboard() {
           refund: { title: 'Refund processed', body: 'Your remittance refund has been credited to your Flash Remit wallet.' },
         };
         const copy = pushCopy[action];
-        await sendCustomerPush(remittance.user_id, copy.title, copy.body, 'remittance_' + action, id, '/history');
+        await sendCustomerPush(remittance.user_id, copy.title, copy.body, 'remittance_' + action, id, '/remittance-history');
       }
     }
     setModuleBusy('');
