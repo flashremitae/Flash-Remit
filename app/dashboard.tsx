@@ -71,7 +71,11 @@ export default function Dashboard() {
     return()=>{cancelled=true;if(channel)supabase.removeChannel(channel);};
   },[loadAccount]);
 
-  const signOut = async () => { await supabase.auth.signOut(); router.replace('/'); };
+  const signOut = async () => {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) await unregisterCustomerPushToken(data.user.id);
+    await supabase.auth.signOut(); router.replace('/');
+  };
   const statusLabel = kycStatus ? kycStatus.replace('_', ' ').toUpperCase() : 'NOT SUBMITTED';
 
   return <SafeAreaView style={s.page}>
