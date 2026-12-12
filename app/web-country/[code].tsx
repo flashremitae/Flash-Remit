@@ -10,7 +10,7 @@ export default function WebCountry(){
  const {code}=useLocalSearchParams<{code:string}>();const id=(code||'').toUpperCase();
  const [country,setCountry]=useState<Country|null>(null);const [places,setPlaces]=useState<Place[]>([]);const [loading,setLoading]=useState(true);const [placesLoading,setPlacesLoading]=useState(true);const [error,setError]=useState('');
  useEffect(()=>{setLoading(true);setError('');
-  const match=(countryData as {countries:Country[]}).countries.find(c=>c.cca2===id);
+  const match=(countryData as unknown as {countries:Country[]}).countries.find(c=>c.cca2===id);
   setCountry(match||null);
   if(!match)setError('Country information is unavailable.');
   setLoading(false);
