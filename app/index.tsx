@@ -105,6 +105,7 @@ export default function HomePage() {
   const { width } = useWindowDimensions();
   const desktop = width >= 900;
   const [amount, setAmount] = useState('1000');
+  const [selectedCurrency, setSelectedCurrency] = useState('INR');
   const [fxRates, setFxRates] = useState<Record<string, number>>({});
   const [fxDate, setFxDate] = useState('');
   const [fxStatus, setFxStatus] = useState<'loading'|'ready'|'unavailable'>('loading');
@@ -182,11 +183,15 @@ export default function HomePage() {
             <View style={s.quoteDivider}><View style={s.line}/><View style={s.arrowCircle}><Text style={s.arrow}>↓</Text></View><View style={s.line}/></View>
             <Text style={s.label}>CHOOSE A DESTINATION CURRENCY</Text>
             <View style={s.currencyGrid}>
-              {routes.map(route => <View key={route.code} style={s.currencyTile}>
+              {routes.map(route => <Pressable key={route.code} onPress={()=>setSelectedCurrency(route.code)} style={[s.currencyTile,selectedCurrency===route.code&&s.currencyTileSelected]}>
                 <View style={s.tileTop}><Text style={s.flag}>{route.flag}</Text><Text style={s.routeCode}>{route.code}</Text></View>
                 <Text style={s.country}>{route.country}</Text>
                 <Text style={s.ratePending}>{fxRates[route.code] == null ? 'Rate unavailable' : '1 AED = '+formatRate(route.code)+' '+route.code}</Text>
-              </View>)}
+              </Pressable>)}
+            </View>
+            <View style={s.calculatedResult}>
+              <View><Text style={s.resultLabel}>INDICATIVE RECIPIENT AMOUNT</Text><Text style={s.resultAmount}>{Number.isFinite(Number(amount))&&amount.trim()!==''&&fxRates[selectedCurrency]!=null?(Math.max(0,Number(amount))*fxRates[selectedCurrency]).toLocaleString('en-US',{maximumFractionDigits:2})+' '+selectedCurrency:'—'}</Text></View>
+              <Text style={s.resultCurrency}>{selectedCurrency}</Text>
             </View>
             <View style={s.notice}><Text style={s.noticeMark}>i</Text><Text style={s.noticeText}>Exchange rates and recipient amounts are confirmed with the transfer provider before you send. These are indicative daily reference rates, not guaranteed customer transfer quotes.</Text></View>
             <Link href="/register" asChild><Pressable style={s.cardCta}><Text style={s.cardCtaText}>Get started  →</Text></Pressable></Link>
@@ -288,7 +293,8 @@ const s = StyleSheet.create({
   label:{fontSize:10,letterSpacing:1.3,fontWeight:'900',color:'#788695',marginBottom:9},amountField:{minHeight:62,borderWidth:1,borderColor:'#DDE4E9',borderRadius:12,flexDirection:'row',alignItems:'center',paddingHorizontal:14},
   amountInput:{flex:1,fontSize:25,fontWeight:'800',color:'#1B2B40',paddingVertical:10},currencyTag:{backgroundColor:'#EDF2F5',paddingHorizontal:13,paddingVertical:9,borderRadius:8},currencyTagText:{fontWeight:'900',color:'#43596D'},
   quoteDivider:{flexDirection:'row',alignItems:'center',gap:12,marginVertical:17},line:{height:1,flex:1,backgroundColor:'#E8EDF0'},arrowCircle:{width:30,height:30,borderRadius:15,backgroundColor:'#F0F4F6',alignItems:'center',justifyContent:'center'},arrow:{fontSize:17,color:'#526A7E'},
-  currencyGrid:{flexDirection:'row',flexWrap:'wrap',gap:9},currencyTile:{width:'31.5%',minWidth:90,flexGrow:1,backgroundColor:'#F7F9FA',borderWidth:1,borderColor:'#E8EDF0',borderRadius:11,padding:10},
+  currencyGrid:{flexDirection:'row',flexWrap:'wrap',gap:9},currencyTile:{width:'31.5%',minWidth:90,flexGrow:1,backgroundColor:'#F7F9FA',borderWidth:1,borderColor:'#E8EDF0',borderRadius:11,padding:10},currencyTileSelected:{borderColor:'#6C8796',backgroundColor:'#EEF3F5',borderWidth:2},
+  calculatedResult:{marginTop:16,padding:16,borderRadius:12,backgroundColor:'#24394F',flexDirection:'row',alignItems:'center',justifyContent:'space-between'},resultLabel:{fontSize:9,fontWeight:'900',letterSpacing:1,color:'#C5D0DA'},resultAmount:{fontSize:23,fontWeight:'900',color:'#fff',marginTop:6},resultCurrency:{fontSize:13,fontWeight:'900',color:'#E0B95D'},
   tileTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},flag:{fontSize:17},routeCode:{fontSize:12,fontWeight:'900',color:'#263B52'},country:{fontSize:11,fontWeight:'700',color:'#34465A',marginTop:8},ratePending:{fontSize:9,color:'#8B97A2',marginTop:5},
   notice:{flexDirection:'row',gap:9,backgroundColor:'#F5F7F8',padding:12,borderRadius:10,marginTop:17},noticeMark:{width:17,height:17,borderRadius:9,overflow:'hidden',textAlign:'center',fontSize:11,fontWeight:'900',color:'#fff',backgroundColor:'#8294A2'},noticeText:{flex:1,fontSize:10,lineHeight:16,color:'#788593'},
   cardCta:{backgroundColor:'#263B52',borderRadius:10,paddingVertical:14,alignItems:'center',marginTop:16},cardCtaText:{color:'#fff',fontWeight:'900',fontSize:13},
