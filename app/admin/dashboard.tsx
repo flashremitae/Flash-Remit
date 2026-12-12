@@ -9,6 +9,7 @@ const sections = [
   { key: 'customers', label: 'Customers', mark: '◎' },
   { key: 'kyc', label: 'KYC review', mark: '▤' },
   { key: 'deposits', label: 'Deposit review', mark: '⇩' },
+  { key: 'addFunds', label: 'Add funds reviews', mark: '＋' },
   { key: 'wallets', label: 'Wallets & ledger', mark: '▣' },
   { key: 'transfers', label: 'Wallet transfers', mark: '⇄' },
   { key: 'remittances', label: 'Remittance requests', mark: '⇢' },
