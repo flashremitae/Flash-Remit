@@ -101,7 +101,6 @@ export default function Dashboard() {
             <Pressable style={s.featureCard} onPress={() => router.push('/remittance-history')}><Text style={s.featureIcon}>⇢</Text><Text style={s.featureTitle}>Remittance</Text><Text style={s.featureDesc}>View international money transfer records</Text><Text style={s.featureSoon}>View remittance ›</Text></Pressable>
             <Pressable style={s.featureCard} onPress={() => router.push('/refunds')}><Text style={s.featureIcon}>↶</Text><Text style={s.featureTitle}>Refunds</Text><Text style={s.featureDesc}>View refunded wallet transactions</Text><Text style={s.featureSoon}>View refunds ›</Text></Pressable>
           </View>
-          <Text style={s.disclaimer}>Your KYC approval does not mean transfers are live. Funding and remittance services will be enabled only after the required operational, partner and regulatory arrangements are in place.</Text>
         </> : null}
       </>}
     </ScrollView>
@@ -146,6 +145,5 @@ const s = StyleSheet.create({
   featureGrid:{flexDirection:'row',flexWrap:'wrap',gap:12},featureCard:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E5E8EB',borderRadius:12,padding:16,width:'48%',minWidth:145,flexGrow:1},
   featureIcon:{fontSize:22,color:'#596B80',fontWeight:'700'},featureTitle:{fontSize:14,color:'#26313B',fontWeight:'900',marginTop:10},
   featureDesc:{fontSize:11,color:'#647084',lineHeight:17,marginTop:6},featureSoon:{fontSize:9,color:'#7A8794',fontWeight:'800',marginTop:12},
-  disclaimer:{fontSize:10,color:'#7A8794',lineHeight:16,marginTop:18},
   error:{padding:12,backgroundColor:'#FBEDEC',borderRadius:8,marginTop:10},errorText:{fontSize:11,color:'#9B302B'}
 });
