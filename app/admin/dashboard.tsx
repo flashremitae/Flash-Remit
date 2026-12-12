@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Image, Linking, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
@@ -217,7 +217,7 @@ export default function AdminDashboard() {
 
   return <SafeAreaView style={s.app}>
     {!compact && <View style={s.sidebar}>
-      <View style={s.brandWrap}><View style={s.logoMark}><Text style={s.logoMarkText}>F</Text></View><View><Text style={s.brandSide}>FLASH REMIT</Text><Text style={s.sideCaption}>ADMIN CONSOLE</Text></View></View>
+      <View style={s.brandWrap}><Image source={require('../../assets/flash-remit-icon.png')} style={s.adminBrandLogo} resizeMode="contain"/><View><Text style={s.brandSide}>FLASH REMIT</Text><Text style={s.sideCaption}>ADMIN CONSOLE</Text></View></View>
       <Text style={s.menuCaption}>WORKSPACE</Text>
       {sections.filter(item => item.key !== 'support' || ['super_admin','admin','operations'].includes(adminRole)).slice(0, 8).map(item => <Pressable key={item.key} onPress={() => setActive(item.key)} style={[s.navItem, active === item.key && s.navActive]}>
         <Text style={[s.navMark, active === item.key && s.navTextActive]}>{item.mark}</Text><Text style={[s.navLabel, active === item.key && s.navTextActive]}>{item.label}{item.key === 'notifications' && unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</Text>
@@ -231,7 +231,7 @@ export default function AdminDashboard() {
     </View>}
     <View style={s.main}>
       <View style={s.topbar}>
-        {compact ? <Text style={s.brand}>FLASH <Text style={{color:'#596B80'}}>REMIT</Text></Text> : <View><Text style={s.breadcrumb}>ADMINISTRATION  /  {current.label.toUpperCase()}</Text><Text style={s.topTitle}>Operations workspace</Text></View>}
+        {compact ? <View style={s.compactBrand}><Image source={require('../../assets/flash-remit-icon.png')} style={s.compactBrandLogo} resizeMode="contain"/><Text style={s.brand}>FLASH <Text style={{color:'#596B80'}}>REMIT</Text></Text></View> : <View><Text style={s.breadcrumb}>ADMINISTRATION  /  {current.label.toUpperCase()}</Text><Text style={s.topTitle}>Operations workspace</Text></View>}
         <View style={s.topRight}><View style={s.avatar}><Text style={s.avatarText}>{adminEmail.slice(0,1).toUpperCase() || 'A'}</Text></View><View style={s.accountText}><Text style={s.accountName}>Administrator</Text><Text style={s.accountEmail}>{adminEmail}</Text></View><Pressable onPress={signOut} style={s.signOut}><Text style={s.signOutText}>Sign out</Text></Pressable></View>
       </View>
       {Platform.OS !== 'android' && compact && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.mobileNav} contentContainerStyle={{paddingHorizontal:16,gap:8}}>
@@ -371,7 +371,7 @@ const s=StyleSheet.create({
  recordRow:{borderTopWidth:1,borderTopColor:'#E9EDF1',paddingTop:14,marginTop:14},
  app:{flex:1,flexDirection:'row',backgroundColor:Platform.OS==='android'?'#F7F4EC':'#F5F6F7'},loading:{flex:1,alignItems:'center',justifyContent:'center',gap:12,backgroundColor:Platform.OS==='android'?'#F7F4EC':'#F5F6F7'},muted:{color:'#718096',fontSize:14,lineHeight:22},
  sidebar:{width:258,backgroundColor:Platform.OS==='android'?'#101D2D':'#252B33',paddingHorizontal:17,paddingTop:25,paddingBottom:18},
- brandWrap:{flexDirection:'row',alignItems:'center',gap:11,paddingHorizontal:7,marginBottom:40},logoMark:{width:38,height:38,borderRadius:11,backgroundColor:Platform.OS==='android'?'#D7A94B':'#596B80',alignItems:'center',justifyContent:'center'},logoMarkText:{fontSize:23,fontWeight:'900',color:'#FFFFFF'},brandSide:{fontSize:14,fontWeight:'900',letterSpacing:1,color:'#FFFFFF'},sideCaption:{fontSize:9,fontWeight:'800',letterSpacing:1.6,color:'#8291AB',marginTop:4},
+ brandWrap:{flexDirection:'row',alignItems:'center',gap:11,paddingHorizontal:7,marginBottom:40},adminBrandLogo:{width:42,height:42},compactBrand:{flexDirection:'row',alignItems:'center',gap:8},compactBrandLogo:{width:30,height:30},brandSide:{fontSize:14,fontWeight:'900',letterSpacing:1,color:'#FFFFFF'},sideCaption:{fontSize:9,fontWeight:'800',letterSpacing:1.6,color:'#8291AB',marginTop:4},
  menuCaption:{fontSize:9,fontWeight:'900',letterSpacing:1.5,color:'#71819C',paddingHorizontal:11,marginBottom:10},navItem:{height:44,borderRadius:9,flexDirection:'row',alignItems:'center',paddingHorizontal:11,marginBottom:4,gap:12,position:'relative'},navActive:{backgroundColor:Platform.OS==='android'?'#263B52':'#394653'},navMark:{fontSize:17,color:'#93A3BE',width:19,textAlign:'center'},navLabel:{fontSize:12,color:'#B8C4D7',fontWeight:'600'},navTextActive:{color:'#FFFFFF',fontWeight:'800'},activeRail:{position:'absolute',right:0,top:10,bottom:10,width:3,backgroundColor:'#AAB4BF',borderRadius:3},
  sideBottom:{marginTop:'auto',padding:13,borderTopWidth:1,borderTopColor:'#2A3B57'},secureDot:{width:7,height:7,borderRadius:5,backgroundColor:'#42C99A',marginRight:7},secureText:{fontSize:10,color:'#C7D2E3',fontWeight:'700',marginTop:-10,marginLeft:14},sideVersion:{fontSize:8,color:'#71819C',letterSpacing:1,marginTop:12},
  main:{flex:1,minWidth:0},topbar:{height:82,backgroundColor:Platform.OS==='android'?'#101D2D':'#fff',borderBottomWidth:1,borderBottomColor:'#E9EEF5',paddingHorizontal:30,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},breadcrumb:{fontSize:9,color:'#8491A5',fontWeight:'800',letterSpacing:1.3},topTitle:{fontSize:16,fontWeight:'800',color:'#1A2943',marginTop:5},topRight:{flexDirection:'row',alignItems:'center',gap:10},avatar:{width:34,height:34,borderRadius:18,backgroundColor:'#EEF0F2',alignItems:'center',justifyContent:'center'},avatarText:{color:Platform.OS==='android'?'#D7A94B':'#596B80',fontWeight:'900'},accountText:{maxWidth:190},accountName:{fontSize:11,color:Platform.OS==='android'?'#FFFFFF':'#20304B',fontWeight:'800'},accountEmail:{fontSize:9,color:Platform.OS==='android'?'#C2CBD6':'#8591A3',marginTop:3},signOut:{paddingVertical:9,paddingHorizontal:13,borderWidth:1,borderColor:Platform.OS==='android'?'#526176':'#E1E7F0',borderRadius:8,marginLeft:8},signOutText:{fontSize:10,fontWeight:'800',color:Platform.OS==='android'?'#D7A94B':'#46546A'},
