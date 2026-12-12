@@ -66,6 +66,10 @@ export default function AdminDashboard() {
   }, [router]);
 
   const signOut = async () => { await supabase.auth.signOut(); router.replace('/admin/login'); };
+  const sendCustomerPush = async (userId: string, title: string, body: string, eventType: string, recordId: string, route: string) => {
+    const { error } = await supabase.functions.invoke('send-customer-push', { body: { user_id: userId, title, body, event_type: eventType, related_record_id: recordId, route } });
+    if (error) setDataError('Status saved, but the customer push notification could not be sent. Check the push function configuration.');
+  };
   const loadNotifications = async () => {
     const { data, error } = await supabase.from('admin_notifications').select('id,event_type,title,body,is_read,created_at,related_record_id').order('created_at', { ascending: false }).limit(100);
     if (error) setDataError(error.message); else setNotifications(data || []);
