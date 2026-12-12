@@ -289,7 +289,7 @@ export default function AdminDashboard() {
               <Text style={s.queueDesc}>Customer: {row.user_id} · Beneficiary: {row.beneficiaries?.recipient_name || row.beneficiary_id} · {row.beneficiaries?.country_name || ''}</Text>
               <Text style={s.detailText}>Destination currency: {row.payout_currency} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
               {['pending','processing'].includes(row.status) ? <>
-                <TextInput value={v.fee} onChangeText={x=>set('fee',x)} placeholder="Processing fee (AED)" keyboardType="decimal-pad" style={s.notesInput}/>
+                <Text style={s.detailText}>Customer fee locked at submission: AED {Number(row.fee_aed||0).toFixed(2)} (includes VAT where applicable).</Text>
                 <TextInput value={v.rate} onChangeText={x=>set('rate',x)} placeholder="Actual Remitly exchange rate" keyboardType="decimal-pad" style={s.notesInput}/>
                 <TextInput value={v.recipient} onChangeText={x=>set('recipient',x)} placeholder={`Recipient amount (${row.payout_currency})`} keyboardType="decimal-pad" style={s.notesInput}/>
                 <TextInput value={v.reference} onChangeText={x=>set('reference',x)} placeholder="Remitly transaction reference" style={s.notesInput}/>
