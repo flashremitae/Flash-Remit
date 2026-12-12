@@ -12,6 +12,15 @@ Notifications.setNotificationHandler({
   }),
 });
 
+export async function unregisterCustomerPushToken(userId: string) {
+  if (Platform.OS === 'web' || !userId || !Constants.isDevice) return;
+  try {
+    const projectId = Constants.easConfig?.projectId || Constants.expoConfig?.extra?.eas?.projectId || '63bd169f-1da9-47c4-9703-6dd626b18688';
+    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+    await supabase.from('customer_push_tokens').delete().eq('user_id', userId).eq('expo_push_token', token);
+  } catch (error) { console.warn('Push token cleanup failed:', error); }
+}
+
 export async function registerCustomerPushToken(userId: string) {
   if (Platform.OS === "web" || !userId || !Constants.isDevice) return;
   const permission = await Notifications.getPermissionsAsync();
