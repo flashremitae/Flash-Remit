@@ -25,7 +25,7 @@ export default function RemittanceHistory(){
   setLoading(false);
  },[router]);
  useEffect(()=>{load();},[load]);
- useEffect(()=>{let active=true;const loadRate=async()=>{setRateLoading(true);setRateError('');try{const response=await fetch('https://open.er-api.com/v6/latest/AED');if(!response.ok)throw new Error('Live exchange rate is temporarily unavailable.');const data=await response.json();if(data.result!=='success'||!data.rates)throw new Error('Live exchange rate is temporarily unavailable.');if(active){setRates(data.rates);setRateUpdated(data.time_last_update_utc||new Date().toISOString());}}catch(e:any){if(active)setRateError(e?.message||'Could not load live exchange rates.');}finally{if(active)setRateLoading(false);}};loadRate();const timer=setInterval(loadRate,15*60*1000);return()=>{active=false;clearInterval(timer);};},[]);
+ useEffect(()=>{let active=true;const loadRate=async()=>{setRateLoading(true);setRateError('');try{const response=await fetch('https://open.er-api.com/v6/latest/AED');if(!response.ok)throw new Error('Live exchange rate is temporarily unavailable.');const data=await response.json();if(data.result!=='success'||!data.rates)throw new Error('Live exchange rate is temporarily unavailable.');if(active){setRates(data.rates);setRateUpdated(data.time_last_update_utc||new Date().toISOString());}}catch(e:any){if(active)setRateError(e?.message||'Could not load latest exchange rates.');}finally{if(active)setRateLoading(false);}};loadRate();const timer=setInterval(loadRate,15*60*1000);return()=>{active=false;clearInterval(timer);};},[]);
  const selectedBeneficiary=beneficiaries.find(x=>x.id===selected);
  const selectedRate=selectedBeneficiary?Number(rates[selectedBeneficiary.payout_currency]||0):0;
  const amountValue=Number(amount);
@@ -37,7 +37,7 @@ export default function RemittanceHistory(){
   const value=Number(amount);const ben=beneficiaries.find(x=>x.id===selected);
   if(!ben){setError('Choose a saved beneficiary.');return;}
   if(!Number.isFinite(value)||Math.round(value*100)!==value*100||value<100||value>5000){setError('Enter an amount between AED 100 and AED 5,000, with up to two decimal places.');return;}
-  if(!selectedRate){setError('The live exchange rate is not available yet. Please try again shortly.');return;}
+  if(!selectedRate){setError('The latest exchange rate is not available yet. Please try again shortly.');return;}
   if(value+feeFor(value)>balance){setError('Your available wallet balance must cover the transfer amount and any applicable fee.');return;}
   setSaving(true);setError('');setNotice('');const {data:u}=await supabase.auth.getUser();if(!u.user){setSaving(false);router.replace('/login');return;}
   const {error:e}=await supabase.from('remittance_requests').insert({user_id:u.user.id,beneficiary_id:ben.id,amount_aed:value,fee_aed:feeFor(value),total_payable_aed:value+feeFor(value),payout_currency:ben.payout_currency,exchange_rate:selectedRate,recipient_amount:Number((value*selectedRate).toFixed(2)),status:'pending'});
@@ -57,8 +57,8 @@ export default function RemittanceHistory(){
    <Text style={s.label}>RECIPIENT</Text>{beneficiaries.length?beneficiaries.map(b=><Pressable key={b.id} onPress={()=>setSelected(b.id)} style={[s.ben,selected===b.id&&s.selected]}><Text style={s.benName}>{b.recipient_name}</Text><Text style={s.meta}>{b.country_name} · {b.payout_currency} · {b.payout_method.replace('_',' ')}</Text><Text style={s.meta}>{b.bank_name||b.mobile_number||b.iban||b.bank_account_reference||''}</Text></Pressable>):<Text style={s.meta}>Add a beneficiary before submitting a remittance.</Text>}
    <Text style={[s.label,{marginTop:14}]}>SEND AMOUNT (AED)</Text><TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100.00 - 5,000.00" style={s.input}/>
    <Text style={s.feeRules}>Minimum transfer: AED 100 · Maximum per transaction: AED 5,000</Text>
-   <View style={s.quoteCard}><Text style={s.quoteHeading}>LIVE EXCHANGE & FEES</Text>
-    {rateLoading?<Text style={s.meta}>Loading live AED exchange rate…</Text>:rateError?<Text style={s.error}>{rateError}</Text>:selectedBeneficiary? <><Text style={s.rateText}>1 AED = {selectedRate?selectedRate.toFixed(4):'—'} {selectedBeneficiary.payout_currency}</Text><Text style={s.meta}>Indicative recipient amount: {money(recipientEstimate,selectedBeneficiary.payout_currency)}</Text><Text style={s.meta}>Rate updated: {rateUpdated?new Date(rateUpdated).toLocaleString():'—'}</Text></>:<Text style={s.meta}>Choose a recipient to see their payout currency and live rate.</Text>}
+   <View style={s.quoteCard}><Text style={s.quoteHeading}>LATEST AED EXCHANGE RATE & FEES</Text>
+    {rateLoading?<Text style={s.meta}>Loading latest AED exchange rate…</Text>:rateError?<Text style={s.error}>{rateError}</Text>:selectedBeneficiary? <><Text style={s.rateText}>1 AED = {selectedRate?selectedRate.toFixed(4):'—'} {selectedBeneficiary.payout_currency}</Text><Text style={s.meta}>Indicative recipient amount: {money(recipientEstimate,selectedBeneficiary.payout_currency)}</Text><Text style={s.meta}>Rate updated: {rateUpdated?new Date(rateUpdated).toLocaleString():'—'}</Text></>:<Text style={s.meta}>Choose a recipient to see their payout currency and live rate.</Text>}
     <View style={s.feeLine}><Text style={s.feeLabel}>Transfer amount</Text><Text style={s.feeValue}>{money(Number.isFinite(amountValue)?amountValue:0)}</Text></View>
     <View style={s.feeLine}><Text style={s.feeLabel}>Transfer fee</Text><Text style={s.feeValue}>{money(fee)}</Text></View>
     {fee>0?<Text style={s.meta}>Fee includes 5% VAT ({money(vatIncluded)} VAT component).</Text>:<Text style={s.meta}>No transfer fee for amounts of AED 800 and above.</Text>}
