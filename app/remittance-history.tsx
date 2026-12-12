@@ -40,8 +40,8 @@ export default function RemittanceHistory(){
   if(!selectedRate){setError('The latest exchange rate is not available yet. Please try again shortly.');return;}
   if(value+feeFor(value)>balance){setError('Your available wallet balance must cover the transfer amount and any applicable fee.');return;}
   setSaving(true);setError('');setNotice('');const {data:u}=await supabase.auth.getUser();if(!u.user){setSaving(false);router.replace('/login');return;}
-  const {error:e}=await supabase.from('remittance_requests').insert({user_id:u.user.id,beneficiary_id:ben.id,amount_aed:value,fee_aed:feeFor(value),total_payable_aed:value+feeFor(value),payout_currency:ben.payout_currency,exchange_rate:selectedRate,recipient_amount:Number((value*selectedRate).toFixed(2)),status:'pending'});
-  if(e)setError(e.message);else{setNotice('Remittance request submitted. No wallet money has been deducted. An administrator will review it and confirm the fee and payout details before processing.');setAmount('');setSelected('');await load();}
+  const {error:e}=await supabase.rpc('create_remittance_request',{p_beneficiary_id:ben.id,p_amount_aed:value,p_fee_aed:feeFor(value),p_payout_currency:ben.payout_currency,p_exchange_rate:selectedRate,p_recipient_amount:Number((value*selectedRate).toFixed(2))});
+  if(e)setError(e.message);else{setNotice('Remittance request submitted. AED '+(value+feeFor(value)).toFixed(2)+' has been deducted from your wallet and is held securely while the request is processed. The admin pool is credited only after the administrator confirms payout completion.');setAmount('');setSelected('');await load();}
   setSaving(false);
  };
  const downloadReceipt=async(row:Request)=>{
@@ -64,7 +64,7 @@ export default function RemittanceHistory(){
     {fee>0?<Text style={s.meta}>Fee includes 5% VAT ({money(vatIncluded)} VAT component).</Text>:<Text style={s.meta}>No transfer fee for amounts of AED 800 and above.</Text>}
     <View style={s.feeLine}><Text style={s.feeTotal}>Total payable</Text><Text style={s.feeTotal}>{money((Number.isFinite(amountValue)?amountValue:0)+fee)}</Text></View>
    </View>
-   <Text style={s.note}>Fee structure: AED 100–799: fixed AED 10 fee including 5% VAT. AED 800–5,000: no transfer fee. The exchange rate shown is indicative; the administrator confirms the final rate and recipient amount before processing. No money is deducted when you submit this request.</Text>
+   <Text style={s.note}>Fee structure: AED 100–799: fixed AED 10 fee including 5% VAT. AED 800–5,000: no transfer fee. The exchange rate shown is indicative; the administrator confirms the final rate and recipient amount before processing. The transfer amount plus applicable fee is deducted immediately when you submit. Funds are held until the administrator confirms payout completion.</Text>
    <Pressable disabled={saving||!selected} onPress={submit} style={[s.button,(!selected||saving)&&{opacity:.45}]}>{saving?<ActivityIndicator color="#fff"/>:<Text style={s.buttonText}>Submit remittance request</Text>}</Pressable>
   </View>
   {error?<Text style={s.error}>{error}</Text>:null}{notice?<Text style={s.notice}>{notice}</Text>:null}
