@@ -387,7 +387,7 @@ export default function AdminDashboard() {
             </> : <Text style={s.detailText}>Reviewed: {row.reviewed_at ? new Date(row.reviewed_at).toLocaleString() : '—'} · Notes: {row.admin_notes || '—'}</Text>}
           </View>) : <Text style={s.panelSub}>No {active==='cancellations'?'cancellation':'refund'} requests yet.</Text>}
         </View>
-        : active === 'deposits' || active === 'transfers' ? <View style={s.panel}>
+        : active === 'deposits' || active === 'addFunds' || active === 'transfers' ? <View style={s.panel}>
           <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>{active==='deposits'?'Review deposit evidence and credit only after independently confirming cleared funds.':'Internal AED wallet transfers recorded in the ledger. These are not international payouts.'}</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
           {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
             {active==='deposits' ? <>
