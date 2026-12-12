@@ -62,8 +62,8 @@ export default function AuthPage({ mode }: Props) {
 const s=StyleSheet.create({
  page:{flex:1,backgroundColor:'#F5F8FF'},center:{flex:1,justifyContent:'center',alignItems:'center',padding:20},
  webPage:{flex:1,backgroundColor:'#101D2D'},webCenter:{flex:1,flexDirection:'row',justifyContent:'center',alignItems:'center',padding:32,gap:48,flexWrap:'wrap'},
- webIntro:{width:'100%',maxWidth:430,paddingVertical:28},webEyebrow:{fontSize:11,fontWeight:'900',letterSpacing:2,color:'#D7A94B'},webHeadline:{fontSize:42,lineHeight:49,fontWeight:'900',color:'#FFFFFF',marginTop:22},webDescription:{fontSize:15,lineHeight:25,color:'#B5C1CE',marginTop:15},webPoints:{gap:15,marginTop:34},webPoint:{fontSize:12,fontWeight:'700',color:'#DCE4EB',backgroundColor:'#1A3048',padding:14,borderRadius:10,overflow:'hidden'},
- webCard:{width:'100%',maxWidth:440,backgroundColor:'#FFFFFF',padding:30,borderRadius:18,borderWidth:1,borderColor:'#30465D'},
+ webIntro:{flex:1,minWidth:280,maxWidth:430,paddingVertical:28},webEyebrow:{fontSize:11,fontWeight:'900',letterSpacing:2,color:'#D7A94B'},webHeadline:{fontSize:42,lineHeight:49,fontWeight:'900',color:'#FFFFFF',marginTop:22},webDescription:{fontSize:15,lineHeight:25,color:'#B5C1CE',marginTop:15},webPoints:{gap:15,marginTop:34},webPoint:{fontSize:12,fontWeight:'700',color:'#DCE4EB',backgroundColor:'#1A3048',padding:14,borderRadius:10,overflow:'hidden'},
+ webCard:{flex:1,minWidth:300,maxWidth:440,backgroundColor:'#FFFFFF',padding:30,borderRadius:18,borderWidth:1,borderColor:'#30465D'},
  webBack:{color:'#40566D'}, 
  card:{width:'100%',maxWidth:440,backgroundColor:'#fff',padding:28,borderRadius:18,borderWidth:1,borderColor:'#E8EDF5'},
  back:{color:'#1455E8',fontWeight:'700',marginBottom:26},logo:{fontSize:18,fontWeight:'900',color:'#101B35'},
