@@ -78,6 +78,19 @@ export default function RootLayout() {
   }, [signedIn]);
 
   useEffect(() => {
+    if (!signedIn || Platform.OS === 'web' || Constants.expoConfig?.extra?.appVariant === 'admin') return;
+    let active = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (active && data.user) registerCustomerPushToken(data.user.id).catch((error) => console.warn('Push registration failed:', error));
+    });
+    const responseListener = Notifications.addNotificationResponseReceivedListener((response) => {
+      const target = response.notification.request.content.data?.route;
+      if (typeof target === 'string' && target.startsWith('/')) router.push(target as never);
+    });
+    return () => { active = false; responseListener.remove(); };
+  }, [signedIn, router]);
+
+  useEffect(() => {
     if (!ready || !introFinished) return;
     const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/admin/login';
     if (!signedIn && !publicRoute) router.replace(pathname.startsWith('/admin') ? '/admin/login' : '/login');
