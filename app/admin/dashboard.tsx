@@ -390,7 +390,7 @@ export default function AdminDashboard() {
         : active === 'deposits' || active === 'addFunds' || active === 'transfers' ? <View style={s.panel}>
           <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>{active==='transfers'?'Internal AED wallet transfers recorded in the ledger. These are not international payouts.':active==='addFunds'?'Review customer add-funds requests and credit only after confirming cleared funds.':'Review deposit evidence and credit only after independently confirming cleared funds.'}</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
           {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
-            {active==='deposits' ? <>
+            {active!=='transfers' ? <>
               <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
               <Text style={s.queueDesc}>{row.payment_option || row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
               <Text style={s.detailText}>Payment reference: {row.payment_reference||'—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
