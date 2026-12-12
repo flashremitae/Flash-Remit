@@ -193,7 +193,19 @@ export default function AdminDashboard() {
     if(error)setDataError(error.message); else {
       const {error:emailError}=await supabase.functions.invoke('notify-remittance-status',{body:{request_id:id}});
       if(emailError)setDataError('Remittance status saved, but the customer email could not be sent. Check Resend configuration and function logs.');
+      const remittance = moduleRows.find(row => row.id === id);
       await loadModule('remittances'); await loadOverview();
+      if (remittance) {
+        const pushCopy: Record<string, {title:string;body:string}> = {
+          process: { title: 'Remittance processing', body: 'Your remittance is now being processed.' },
+          reject: { title: 'Remittance rejected', body: 'Your remittance was rejected and the eligible amount has been returned to your wallet.' },
+          complete: { title: 'Remittance completed', body: 'Your remittance payout has been marked completed.' },
+          fail: { title: 'Remittance update', body: 'Your remittance payout could not be completed. Please check the app for the next steps.' },
+          refund: { title: 'Refund processed', body: 'Your remittance refund has been credited to your Flash Remit wallet.' },
+        };
+        const copy = pushCopy[action];
+        await sendCustomerPush(remittance.user_id, copy.title, copy.body, 'remittance_' + action, id, '/history');
+      }
     }
     setModuleBusy('');
   };
