@@ -8,13 +8,18 @@
     "scheme": "flashremit",
     "android": {
       "package": "com.flashremit.app",
-      "versionCode": 1
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/flash-remit-icon.png",
+        "backgroundColor": "#061638"
+      }
     },
     "plugins": [
       "expo-router"
     ],
     "web": {
       "bundler": "metro"
-    }
+    },
+    "icon": "./assets/flash-remit-icon.png"
   }
 }
