@@ -16,8 +16,8 @@ export default function WebCountry(){
    .finally(()=>{if(live)setLoading(false);});
   return()=>{live=false;};
  },[id]);
- useEffect(()=>{if(!id)return;let live=true;setPlacesLoading(true);
-  fetch('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('tourist attractions landmarks in '+id)+'&gsrnamespace=0&gsrlimit=12&prop=pageimages|extracts|info&inprop=url&piprop=thumbnail&pithumbsize=900&exintro=1&explaintext=1&exsentences=3&format=json&origin=*')
+ useEffect(()=>{if(!country?.name.common)return;let live=true;setPlacesLoading(true);
+  fetch('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('tourist attractions landmarks in '+country.name.common)+'&gsrnamespace=0&gsrlimit=12&prop=pageimages|extracts|info&inprop=url&piprop=thumbnail&pithumbsize=900&exintro=1&explaintext=1&exsentences=3&format=json&origin=*')
    .then(r=>r.ok?r.json():Promise.reject(new Error('Places unavailable')))
    .then(d=>{const pages=Object.values(d?.query?.pages||{}) as Place[];if(live)setPlaces(pages.filter(p=>p.thumbnail?.source).slice(0,8));})
    .catch(()=>{if(live)setPlaces([]);}).finally(()=>{if(live)setPlacesLoading(false);});
