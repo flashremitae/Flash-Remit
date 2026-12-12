@@ -143,6 +143,7 @@ export default function HomePage() {
         <View style={[s.nav, { maxWidth: 1200 }]}>
           <Link href="/" asChild><Pressable><Text style={s.logo}>FLASH <Text style={s.logoAccent}>REMIT</Text></Text></Pressable></Link>
           <View style={s.navActions}>
+            <Link href="/country/IN" asChild><Pressable><Text style={s.login}>Destinations</Text></Pressable></Link>
             <Link href="/login" asChild><Pressable><Text style={s.login}>Log in</Text></Pressable></Link>
             <Link href="/register" asChild><Pressable style={s.smallBtn}><Text style={s.btnText}>Get Started</Text></Pressable></Link>
           </View>
@@ -193,6 +194,25 @@ export default function HomePage() {
         </View>
       </View>
 
+      <View style={s.destinationSection}>
+        <View style={s.sectionInner}>
+          <Text style={s.sectionEyebrow}>EXPLORE DESTINATIONS</Text>
+          <Text style={s.sectionTitle}>Discover the countries connected to your world.</Text>
+          <Text style={s.sectionDesc}>Explore country profiles with capital cities, population, currency, available remittance reporting, local regions and well-known places to visit.</Text>
+          <View style={s.destinationGrid}>
+            {[
+              ['IN','🇮🇳','India','INR'],['PK','🇵🇰','Pakistan','PKR'],['NP','🇳🇵','Nepal','NPR'],['CN','🇨🇳','China','CNY'],
+              ['BD','🇧🇩','Bangladesh','BDT'],['LK','🇱🇰','Sri Lanka','LKR'],['VN','🇻🇳','Vietnam','VND'],['TH','🇹🇭','Thailand','THB'],
+              ['MY','🇲🇾','Malaysia','MYR'],['SG','🇸🇬','Singapore','SGD'],['EG','🇪🇬','Egypt','EGP'],['GB','🇬🇧','United Kingdom','GBP'],
+              ['US','🇺🇸','United States','USD'],['CA','🇨🇦','Canada','CAD'],['AU','🇦🇺','Australia','AUD'],['ES','🇪🇸','Spain','EUR'],
+              ['IT','🇮🇹','Italy','EUR'],['FR','🇫🇷','France','EUR'],['DE','🇩🇪','Germany','EUR'],['NL','🇳🇱','Netherlands','EUR']
+            ].map(country=><Link key={country[0]} href={'/country/'+country[0]} asChild><Pressable style={s.destinationCard}>
+              <Text style={s.destinationFlag}>{country[1]}</Text><View style={s.destinationCopy}><Text style={s.destinationName}>{country[2]}</Text><Text style={s.destinationCurrency}>{country[3]} · Explore country</Text></View><Text style={s.destinationArrow}>›</Text>
+            </Pressable></Link>)}
+          </View>
+        </View>
+      </View>
+
       <View style={s.routesSection}>
         <View style={s.sectionInner}>
           <Text style={s.sectionEyebrow}>POPULAR CURRENCY ROUTES</Text>
@@ -218,6 +238,19 @@ export default function HomePage() {
               ['03','Prepare your transfer','Review available funding and transfer options when enabled.'],
             ].map(step=><View key={step[0]} style={s.stepCard}><Text style={s.stepNo}>{step[0]}</Text><Text style={s.stepTitle}>{step[1]}</Text><Text style={s.stepDesc}>{step[2]}</Text></View>)}
           </View>
+        </View>
+      </View>
+
+      <View style={s.trustSection}>
+        <View style={s.sectionInner}>
+          <Text style={s.sectionEyebrow}>CLARITY AT EVERY STEP</Text>
+          <Text style={s.sectionTitle}>Know what to expect before you proceed.</Text>
+          <View style={s.trustGrid}>
+            <View style={s.trustCard}><Text style={s.trustCardIcon}>◈</Text><Text style={s.trustCardTitle}>Account verification</Text><Text style={s.trustCardDesc}>Complete identity checks and follow the review status from your account.</Text></View>
+            <View style={s.trustCard}><Text style={s.trustCardIcon}>⇄</Text><Text style={s.trustCardTitle}>Clear transfer details</Text><Text style={s.trustCardDesc}>Review the provider-confirmed exchange rate, fees and recipient amount before a transfer is accepted.</Text></View>
+            <View style={s.trustCard}><Text style={s.trustCardIcon}>⌑</Text><Text style={s.trustCardTitle}>Help when needed</Text><Text style={s.trustCardDesc}>Contact support for account questions, transfer enquiries or complaints.</Text></View>
+          </View>
+          <Text style={s.trustDisclaimer}>Flash Remit displays destination and reference information for discovery. A destination listing or indicative exchange rate is not confirmation that a payout route is live. Transfer availability depends on operational readiness, provider confirmation and applicable regulatory requirements.</Text>
         </View>
       </View>
 
@@ -259,6 +292,15 @@ const s = StyleSheet.create({
   tileTop:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},flag:{fontSize:17},routeCode:{fontSize:12,fontWeight:'900',color:'#263B52'},country:{fontSize:11,fontWeight:'700',color:'#34465A',marginTop:8},ratePending:{fontSize:9,color:'#8B97A2',marginTop:5},
   notice:{flexDirection:'row',gap:9,backgroundColor:'#F5F7F8',padding:12,borderRadius:10,marginTop:17},noticeMark:{width:17,height:17,borderRadius:9,overflow:'hidden',textAlign:'center',fontSize:11,fontWeight:'900',color:'#fff',backgroundColor:'#8294A2'},noticeText:{flex:1,fontSize:10,lineHeight:16,color:'#788593'},
   cardCta:{backgroundColor:'#263B52',borderRadius:10,paddingVertical:14,alignItems:'center',marginTop:16},cardCtaText:{color:'#fff',fontWeight:'900',fontSize:13},
+  destinationSection:{paddingHorizontal:24,paddingVertical:62,backgroundColor:'#F5F7F8'},
+  destinationGrid:{flexDirection:'row',flexWrap:'wrap',gap:11,marginTop:27},
+  destinationCard:{width:'23.5%',minWidth:190,flexGrow:1,backgroundColor:'#fff',borderWidth:1,borderColor:'#E5EAEE',borderRadius:12,padding:14,flexDirection:'row',alignItems:'center',gap:11},
+  destinationFlag:{fontSize:26},destinationCopy:{flex:1},destinationName:{fontSize:13,fontWeight:'900',color:'#26384D'},destinationCurrency:{fontSize:10,color:'#87939E',marginTop:4},destinationArrow:{fontSize:23,color:'#7890A1'},
+  trustSection:{paddingHorizontal:24,paddingVertical:62,backgroundColor:'#fff'},
+  trustGrid:{flexDirection:'row',flexWrap:'wrap',gap:13,marginTop:27},
+  trustCard:{flex:1,minWidth:220,backgroundColor:'#F6F8F9',borderWidth:1,borderColor:'#E6EBEF',borderRadius:14,padding:20},
+  trustCardIcon:{fontSize:24,color:'#6C8796'},trustCardTitle:{fontSize:15,fontWeight:'900',color:'#26384D',marginTop:14},trustCardDesc:{fontSize:12,lineHeight:20,color:'#71808E',marginTop:8},
+  trustDisclaimer:{fontSize:11,lineHeight:18,color:'#7D8994',marginTop:20,backgroundColor:'#F5F7F8',padding:14,borderRadius:10},
   routesSection:{paddingHorizontal:24,paddingVertical:65,backgroundColor:'#fff'},sectionInner:{width:'100%',maxWidth:1050,alignSelf:'center'},sectionEyebrow:{fontSize:10,letterSpacing:1.6,fontWeight:'900',color:'#698293'},sectionTitle:{fontSize:31,lineHeight:39,fontWeight:'900',color:'#17283D',marginTop:12,maxWidth:700},sectionDesc:{fontSize:14,color:'#7B8793',marginTop:9,lineHeight:22},
   routeList:{flexDirection:'row',flexWrap:'wrap',gap:12,marginTop:28},routeRow:{width:'48%',minWidth:260,flexGrow:1,borderWidth:1,borderColor:'#E8EDF0',borderRadius:13,padding:15,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
   routeLeft:{flexDirection:'row',alignItems:'center',gap:12},routeFlag:{fontSize:25},routeCountry:{fontWeight:'800',fontSize:13,color:'#26384D'},routeSub:{fontSize:10,color:'#8A96A1',marginTop:4},
