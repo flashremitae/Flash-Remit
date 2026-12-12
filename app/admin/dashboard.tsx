@@ -206,7 +206,7 @@ export default function AdminDashboard() {
 
   if (checking) return <View style={s.loading}><ActivityIndicator color="#596B80" size="large"/><Text style={s.muted}>Checking administrator access…</Text></View>;
   if (!allowed) return <SafeAreaView style={s.denied}><View style={s.deniedCard}>
-    <Text style={s.brand}>FLASH <Text style={{color:'#596B80'}}>REMIT</Text></Text>
+    <Text style={s.brand}>FLASH <Text style={{color:Platform.OS==='android'?'#D7A94B':'#596B80'}}>REMIT</Text></Text>
     <Text style={s.deniedTitle}>Administrator access required</Text>
     <Text style={s.muted}>This account does not have an assigned administrator role. Customer accounts cannot access the admin workspace.</Text>
     <Pressable style={s.primaryBtn} onPress={signOut}><Text style={s.primaryText}>Sign out</Text></Pressable>
