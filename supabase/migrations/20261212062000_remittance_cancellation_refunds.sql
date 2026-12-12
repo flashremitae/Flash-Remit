@@ -177,6 +177,9 @@ begin
 end;
 $$;
 
+revoke update on public.customer_notifications from authenticated;
+grant update (is_read) on public.customer_notifications to authenticated;
+
 revoke all on function public.request_remittance_cancellation(uuid,text) from public, anon;
 revoke all on function public.admin_review_remittance_cancellation(uuid,text,text,boolean) from public, anon;
 revoke all on function public.request_remittance_refund(uuid,text) from public, anon;
