@@ -8,6 +8,8 @@ export default function KycApplication(){
  const [email,setEmail]=useState('');
  const [name,setName]=useState('');
  const [mobile,setMobile]=useState('');
+ const [dob,setDob]=useState('');
+ const [nationality,setNationality]=useState('');
  const [idNumber,setIdNumber]=useState('');
  const [issue,setIssue]=useState('');
  const [expiry,setExpiry]=useState('');
@@ -18,17 +20,17 @@ export default function KycApplication(){
  const [checking,setChecking]=useState(true);
  const [notice,setNotice]=useState('');
  const [bad,setBad]=useState(false);
- useEffect(()=>{(async()=>{const {data}=await supabase.auth.getUser();if(!data.user){router.replace('/login');setChecking(false);return;}setEmail(data.user.email||'');const {data:existing}=await supabase.from('kyc_applications').select('legal_name,status').eq('user_id',data.user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(existing){setName(existing.legal_name||'');setStatus(existing.status||'');if(existing.status==='approved')router.replace('/dashboard');}setChecking(false);})();},[router]);
+ useEffect(()=>{(async()=>{const {data}=await supabase.auth.getUser();if(!data.user){router.replace('/login');setChecking(false);return;}setEmail(data.user.email||'');const {data:existing}=await supabase.from('kyc_applications').select('legal_name,status,date_of_birth,nationality').eq('user_id',data.user.id).order('created_at',{ascending:false}).limit(1).maybeSingle();if(existing){setName(existing.legal_name||'');setDob(existing.date_of_birth||'');setNationality(existing.nationality||'');setStatus(existing.status||'');if(existing.status==='approved')router.replace('/dashboard');}setChecking(false);})();},[router]);
  const formatEmiratesId=(value:string)=>{const digits=value.replace(/\D/g,'').slice(0,15);const parts=[digits.slice(0,3),digits.slice(3,7),digits.slice(7,14),digits.slice(14,15)].filter(Boolean);return parts.join('-');};
  const submit=async()=>{
   setNotice('');setBad(false);
-  if(!name.trim()||!email.trim()||!mobile.trim()||!/^784-\d{4}-\d{7}-\d$/.test(formatEmiratesId(idNumber))||!issue||!expiry||!employer.trim()||!salary.trim()){setBad(true);setNotice('Please complete all fields. Enter the Emirates ID in the format 784-1234-5678912-3.');return;}
+  if(!name.trim()||!email.trim()||!mobile.trim()||!/^784-\d{4}-\d{7}-\d$/.test(formatEmiratesId(idNumber))||!issue||!expiry||!employer.trim()||!salary.trim()){setBad(true);setNotice('Please complete all fields, including date of birth and nationality. Enter the Emirates ID in the format 784-1234-5678912-3.');return;}
   if(!/^\d{4}-\d{2}-\d{2}$/.test(issue)||!/^\d{4}-\d{2}-\d{2}$/.test(expiry)||expiry<=issue){setBad(true);setNotice('Enter valid dates in YYYY-MM-DD format. Expiry must be after issue date.');return;}
   const amount=Number(salary);if(!Number.isFinite(amount)||amount<=0){setBad(true);setNotice('Enter a valid monthly salary in AED.');return;}
   setBusy(true);
   const {data}=await supabase.auth.getUser();
   if(!data.user){setBusy(false);router.replace('/login');return;}
-  const {error}=await supabase.from('kyc_applications').insert({user_id:data.user.id,legal_name:name.trim(),email:email.trim(),mobile_number:mobile.trim(),document_type:'emirates_id',document_reference:idNumber.replace(/\D/g,''),emirates_id_number:idNumber.replace(/\D/g,''),emirates_id_issue_date:issue,emirates_id_expiry_date:expiry,employer_name:employer.trim(),monthly_salary_aed:amount,status:'pending'});
+  const {error}=await supabase.from('kyc_applications').insert({user_id:data.user.id,legal_name:name.trim(),email:email.trim(),mobile_number:mobile.trim(),date_of_birth:dob,nationality:nationality.trim(),document_type:'emirates_id',document_reference:idNumber.replace(/\D/g,''),emirates_id_number:idNumber.replace(/\D/g,''),emirates_id_issue_date:issue,emirates_id_expiry_date:expiry,employer_name:employer.trim(),monthly_salary_aed:amount,status:'pending'});
   if(error){setBad(true);setNotice(error.message);}else{setStatus('pending');setNotice('Your KYC details have been submitted for administrator review.');}
   setBusy(false);
  };
@@ -40,7 +42,7 @@ export default function KycApplication(){
  {status==='approved' ? <View style={s.card}><Text style={s.section}>KYC approved</Text><Text style={s.intro}>Your identity verification has been approved. You do not need to submit another application. Return to your dashboard to view your AED wallet and account features.</Text><Pressable style={s.submit} onPress={()=>router.replace('/dashboard')}><Text style={s.submitText}>Return to dashboard</Text></Pressable></View> : (status==='pending'||status==='under_review') ? <View style={s.card}><Text style={s.section}>Application under review</Text><Text style={s.intro}>Your application has already been submitted. Please wait for the administrator's decision. You do not need to submit it again.</Text><Pressable style={s.submit} onPress={()=>router.replace('/dashboard')}><Text style={s.submitText}>Return to dashboard</Text></Pressable></View> : <View style={s.card}><Text style={s.section}>Personal information</Text>
  {field('FULL NAME AS ON EMIRATES ID',name,setName,'Full legal name')}
  {field('EMAIL ADDRESS',email,setEmail,'Email address','email-address')}
- {field('MOBILE NUMBER',mobile,setMobile,'UAE mobile number','phone-pad')}
+ {field('MOBILE NUMBER',mobile,setMobile,'UAE mobile number','phone-pad')}\n {field('DATE OF BIRTH (YYYY-MM-DD)',dob,setDob,'YYYY-MM-DD')}\n {field('NATIONALITY',nationality,setNationality,'Enter your nationality (e.g. Indian, Pakistani, Filipino)')}
  <Text style={s.section}>Emirates ID details</Text>
  <Text style={s.label}>EMIRATES ID NUMBER</Text><TextInput value={idNumber} onChangeText={v=>setIdNumber(formatEmiratesId(v))} placeholder="784-1234-5678912-3" keyboardType="number-pad" maxLength={18} style={s.input}/>
  {field('DATE OF ISSUE (YYYY-MM-DD)',issue,setIssue,'2025-01-31')}
