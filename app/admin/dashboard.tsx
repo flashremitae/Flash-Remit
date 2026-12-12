@@ -46,6 +46,7 @@ export default function AdminDashboard() {
   const [depositConfirmed, setDepositConfirmed] = useState<Record<string,boolean>>({});
   const [supportReplies, setSupportReplies] = useState<Record<string,string>>({});
   const [remittanceInputs, setRemittanceInputs] = useState<Record<string,{fee:string;rate:string;recipient:string;reference:string;notes:string}>>({});
+  const [remittancePool,setRemittancePool] = useState({admin_pool_balance:0,holding_balance:0});
 
 
   useEffect(() => {
@@ -130,6 +131,7 @@ export default function AdminDashboard() {
     const {data,error}=await query;
     if(error)setDataError(error.message);
     setModuleRows(data||[]);
+    if(section==='remittances'){const {data:pool,error:poolError}=await supabase.rpc('admin_get_remittance_pool_balances');if(poolError)setDataError(poolError.message);else if(pool?.[0])setRemittancePool({admin_pool_balance:Number(pool[0].admin_pool_balance||0),holding_balance:Number(pool[0].holding_balance||0)});}
     setModuleLoading(false);
   };
 
@@ -277,7 +279,8 @@ export default function AdminDashboard() {
             </View> : <Text style={s.panelSub}>Your role can view applications but cannot approve or reject them.</Text>}
           </View>) : <Text style={s.panelSub}>No KYC applications found.</Text>}
         </View> : active === 'remittances' ? <View style={s.panel}>
-          <View style={s.panelHead}><View><Text style={s.panelTitle}>International remittance requests</Text><Text style={s.panelSub}>Manual Remitly processing. Processing approval deducts the AED amount plus fee. Confirm payout before completing.</Text></View><Pressable onPress={()=>loadModule('remittances')} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>International remittance requests</Text><Text style={s.panelSub}>Customer wallets are debited at submission. Pending funds remain in holding; the admin pool is credited only when payout is confirmed complete.</Text></View><Pressable onPress={()=>loadModule('remittances')} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+          {<View style={s.statsGrid}><View style={s.statCard}><Text style={s.statLabel}>ADMIN POOL BALANCE</Text><Text style={s.statValue}>AED {remittancePool.admin_pool_balance.toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2})}</Text><Text style={s.statCaption}>Completed remittances credited to the pool</Text></View><View style={s.statCard}><Text style={s.statLabel}>FUNDS IN HOLDING</Text><Text style={s.statValue}>AED {remittancePool.holding_balance.toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2})}</Text><Text style={s.statCaption}>Customer debits awaiting completion or refund</Text></View></View>}
           {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=>{
             const v=remittanceInputs[row.id]||{fee:String(row.fee_aed??0),rate:String(row.exchange_rate??''),recipient:String(row.recipient_amount??''),reference:row.remittance_reference||'',notes:row.admin_notes||''};
             const set=(key:string,value:string)=>setRemittanceInputs(old=>({...old,[row.id]:{...(old[row.id]||v),[key]:value}}));
@@ -293,8 +296,8 @@ export default function AdminDashboard() {
                 <TextInput value={v.notes} onChangeText={x=>set('notes',x)} placeholder="Internal processing notes" multiline style={s.notesInput}/>
                 <View style={s.actionRow}>
                   {row.status==='pending' ? <>
-                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'reject')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject request</Text></Pressable>
-                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'process')} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':'Approve & deduct AED'}</Text></Pressable>
+                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'reject')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject & refund</Text></Pressable>
+                    <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'process')} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':'Approve for processing'}</Text></Pressable>
                   </> : <>
                     <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'fail')} style={s.rejectAction}><Text style={s.rejectActionText}>Mark failed</Text></Pressable>
                     <Pressable disabled={moduleBusy===row.id} onPress={()=>processRemittance(row.id,'complete')} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':'Confirm payout completed'}</Text></Pressable>
