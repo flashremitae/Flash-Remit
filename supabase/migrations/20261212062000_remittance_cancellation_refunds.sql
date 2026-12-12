@@ -114,8 +114,8 @@ begin
   insert into public.wallet_transactions(wallet_id,user_id,entry_type,amount,currency,status,reference_type,reference_id,description)
   values(v_wallet.id,v_req.user_id,'refund_credit',v_req.total_payable_aed,'AED','posted','remittance_request',v_req.id,'Refund after approved customer cancellation')
   returning id into v_tx;
-  insert into public.remittance_funds_ledger(request_id,user_id,bucket,direction,amount,description,created_by)
-  values(v_req.id,v_req.user_id,'holding','debit',v_req.total_payable_aed,'Held funds released after approved cancellation',v_admin);
+  insert into public.remittance_funds_ledger(request_id,user_id,bucket,direction,amount,currency,description,created_by)
+  values(v_req.id,v_req.user_id,'holding','debit',v_req.total_payable_aed,'AED','Held funds released after approved cancellation',v_admin);
   update public.remittance_requests set status='refunded',wallet_refund_transaction_id=v_tx,refunded_at=now(),processed_by=v_admin,
     admin_notes=nullif(trim(coalesce(p_notes,'')),''),updated_at=now() where id=v_req.id;
   update public.remittance_cancellation_requests set status='approved',admin_notes=nullif(trim(coalesce(p_notes,'')),''),reviewed_by=v_admin,reviewed_at=now() where id=p_cancellation_id;
@@ -168,8 +168,8 @@ begin
   insert into public.wallet_transactions(wallet_id,user_id,entry_type,amount,currency,status,reference_type,reference_id,description)
   values(v_wallet.id,v_req.user_id,'refund_credit',v_req.total_payable_aed,'AED','posted','remittance_request',v_req.id,'Refund processed after customer request')
   returning id into v_tx;
-  insert into public.remittance_funds_ledger(request_id,user_id,bucket,direction,amount,description,created_by)
-  values(v_req.id,v_req.user_id,'holding','debit',v_req.total_payable_aed,'Held funds released with approved refund',v_admin);
+  insert into public.remittance_funds_ledger(request_id,user_id,bucket,direction,amount,currency,description,created_by)
+  values(v_req.id,v_req.user_id,'holding','debit',v_req.total_payable_aed,'AED','Held funds released with approved refund',v_admin);
   update public.remittance_requests set status='refunded',wallet_refund_transaction_id=v_tx,refunded_at=now(),processed_by=v_admin,
     admin_notes=nullif(trim(coalesce(p_notes,'')),''),updated_at=now() where id=v_req.id;
   update public.refund_requests set status='approved',admin_notes=nullif(trim(coalesce(p_notes,'')),''),reviewed_by=v_admin,reviewed_at=now() where id=p_refund_request_id;
