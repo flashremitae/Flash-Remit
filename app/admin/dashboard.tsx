@@ -96,7 +96,7 @@ export default function AdminDashboard() {
   const loadKyc = async () => {
     setKycLoading(true); setDataError('');
     const { data, error } = await supabase.from('kyc_applications')
-      .select('id,user_id,legal_name,email,mobile_number,emirates_id_number,emirates_id_issue_date,emirates_id_expiry_date,employer_name,monthly_salary_aed,status,admin_notes,submitted_at,created_at')
+      .select('id,user_id,legal_name,email,mobile_number,date_of_birth,nationality,emirates_id_number,emirates_id_issue_date,emirates_id_expiry_date,employer_name,monthly_salary_aed,status,admin_notes,submitted_at,created_at')
       .order('created_at', { ascending: false }).limit(50);
     if (error) setDataError(error.message);
     setKycRows(data || []); setKycLoading(false);
@@ -264,7 +264,7 @@ export default function AdminDashboard() {
           <View style={s.panelHead}><View><Text style={s.panelTitle}>Customer KYC applications</Text><Text style={s.panelSub}>Latest 50 applications. Only authorized compliance roles can change a decision.</Text></View><Pressable onPress={loadKyc} style={s.refreshBtn}><Text style={s.refreshText}>{kycLoading ? 'Loading…' : 'Refresh'}</Text></Pressable></View>
           {kycLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : kycRows.length ? kycRows.map(row=><View key={row.id} style={s.kycCard}>
             <View style={s.panelHead}><Text style={s.queueTitle}>{row.legal_name || 'Name not supplied'}</Text><Text style={s.statusText}>{String(row.status || '').toUpperCase()}</Text></View>
-            <Text style={s.queueDesc}>{row.email || 'No email'}  •  {row.mobile_number || 'No mobile'}</Text>
+            <Text style={s.queueDesc}>{row.email || 'No email'}  •  {row.mobile_number || 'No mobile'}</Text>\n            <Text style={s.detailText}>Date of birth: {row.date_of_birth || '—'}  |  Nationality: {row.nationality || '—'}</Text>
             <Text style={s.detailText}>Emirates ID: {row.emirates_id_number || row.document_reference || '—'}</Text>
             <Text style={s.detailText}>Issue: {row.emirates_id_issue_date || '—'}  |  Expiry: {row.emirates_id_expiry_date || '—'}</Text>
             <Text style={s.detailText}>Employer: {row.employer_name || '—'}  |  Monthly salary: {row.monthly_salary_aed ? 'AED '+row.monthly_salary_aed : '—'}</Text>
