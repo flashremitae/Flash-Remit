@@ -21,6 +21,12 @@ export default function RemittanceHistory(){
   ]);
   if(b.error||r.error||p.error||w.error)setError(b.error?.message||r.error?.message||p.error?.message||w.error?.message||'Could not load remittance account.');
   setBeneficiaries(b.data||[]);setRows(r.data||[]);setProfile({full_name:p.data?.full_name||'',phone:p.data?.phone||''});
+  const [c,rf]=await Promise.all([
+   supabase.from('remittance_cancellation_requests').select('id,remittance_request_id,status,reason,admin_notes').eq('user_id',u.user.id).order('created_at',{ascending:false}),
+   supabase.from('refund_requests').select('id,remittance_request_id,status,reason,admin_notes').eq('user_id',u.user.id).order('created_at',{ascending:false})
+  ]);
+  if(c.error||rf.error)setError(c.error?.message||rf.error?.message||'Could not load request history.');
+  setCancellationRequests(c.data||[]);setRefundRequests(rf.data||[]);
   if(w.data){const {data:entries,error:e}=await supabase.from('wallet_transactions').select('entry_type,amount,status').eq('wallet_id',w.data.id).eq('status','posted');if(e)setError(e.message);else setBalance((entries||[]).reduce((sum,x)=>sum+(['deposit_credit','refund_credit','transfer_credit'].includes(x.entry_type)?Number(x.amount):-Number(x.amount)),0));}else setBalance(0);
   setLoading(false);
  },[router]);
