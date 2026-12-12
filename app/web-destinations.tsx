@@ -13,7 +13,7 @@ export default function WebDestinations(){
  const [region,setRegion]=useState('All');
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
- useEffect(()=>{setCountries((countryData as {countries:Country[]}).countries);setLoading(false);},[]);
+ useEffect(()=>{setCountries((countryData as unknown as {countries:Country[]}).countries);setLoading(false);},[]);
  const filtered=useMemo(()=>countries.filter(c=>(region==='All'||c.region===region)&&c.name.common.toLowerCase().includes(query.trim().toLowerCase())),[countries,region,query]);
  return <SafeAreaView style={s.page}><ScrollView contentContainerStyle={s.body}>
   <Link href="/" asChild><Pressable><Text style={s.back}>← Flash Remit home</Text></Pressable></Link>
