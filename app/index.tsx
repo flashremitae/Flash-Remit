@@ -139,6 +139,16 @@ export default function HomePage() {
   return <SafeAreaView style={s.page}>
     <StatusBar style="dark" />
     <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+      <View style={s.navOuter}>
+        <View style={[s.nav, { maxWidth: 1200 }]}>
+          <Link href="/" asChild><Pressable><Text style={s.logo}>FLASH <Text style={s.logoAccent}>REMIT</Text></Text></Pressable></Link>
+          <View style={s.navActions}>
+            <Link href="/login" asChild><Pressable><Text style={s.login}>Log in</Text></Pressable></Link>
+            <Link href="/register" asChild><Pressable style={s.smallBtn}><Text style={s.btnText}>Get Started</Text></Pressable></Link>
+          </View>
+        </View>
+      </View>
+
       <View style={s.tickerBar}>
         <View style={s.tickerHeading}><View style={s.tickerDot}/><Text style={s.tickerHeadingText}>AED MARKET RATES</Text></View>
         <View style={s.tickerViewport}>
@@ -149,15 +159,6 @@ export default function HomePage() {
           </Animated.View>
         </View>
         <View style={s.tickerMeta}><Text style={s.tickerMetaText}>{fxStatus==='loading'?'Loading reference rates':fxStatus==='unavailable'?'Rates temporarily unavailable':'Reference rates · '+fxDate}</Text></View>
-      </View>
-      <View style={s.navOuter}>
-        <View style={[s.nav, { maxWidth: 1200 }]}>
-          <Link href="/" asChild><Pressable><Text style={s.logo}>FLASH <Text style={s.logoAccent}>REMIT</Text></Text></Pressable></Link>
-          <View style={s.navActions}>
-            <Link href="/login" asChild><Pressable><Text style={s.login}>Log in</Text></Pressable></Link>
-            <Link href="/register" asChild><Pressable style={s.smallBtn}><Text style={s.btnText}>Get Started</Text></Pressable></Link>
-          </View>
-        </View>
       </View>
 
       <View style={s.heroWrap}>
