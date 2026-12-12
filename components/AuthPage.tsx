@@ -35,10 +35,17 @@ export default function AuthPage({ mode }: Props) {
     finally {setBusy(false);}
   };
 
-  return <SafeAreaView style={s.page}><KeyboardAvoidingView style={s.center} behavior={Platform.OS==='ios'?'padding':undefined}>
-    <View style={s.card}>
-      <Link href="/" style={s.back}>← Flash Remit</Link>
-      <Text style={s.logo}>FLASH <Text style={{color:'#1455E8'}}>REMIT</Text></Text>
+  const isWeb = Platform.OS === 'web';
+  return <SafeAreaView style={isWeb?s.webPage:s.page}><KeyboardAvoidingView style={isWeb?s.webCenter:s.center} behavior={Platform.OS==='ios'?'padding':undefined}>
+    {isWeb&&<View style={s.webIntro}>
+      <Text style={s.webEyebrow}>FLASH REMIT · UAE</Text>
+      <Text style={s.webHeadline}>Your world is closer.</Text>
+      <Text style={s.webDescription}>A clear, secure account experience for your international money-transfer journey.</Text>
+      <View style={s.webPoints}><Text style={s.webPoint}>01  Account access and profile management</Text><Text style={s.webPoint}>02  Identity verification journey</Text><Text style={s.webPoint}>03  Transfer activity and customer support</Text></View>
+    </View>}
+    <View style={isWeb?s.webCard:s.card}>
+      <Link href="/" style={[s.back,isWeb&&s.webBack]}>← Flash Remit</Link>
+      <Text style={s.logo}>FLASH <Text style={{color:isWeb?'#D7A94B':'#1455E8'}}>REMIT</Text></Text>
       <Text style={s.title}>{isRegister?'Create your account':'Welcome back'}</Text>
       <Text style={s.sub}>{isRegister?'Register to begin your Flash Remit journey.':'Sign in to continue to your account.'}</Text>
       {isRegister&&<><Text style={s.label}>FULL NAME</Text><TextInput style={s.input} value={name} onChangeText={setName} placeholder="Your full name" autoCapitalize="words"/></>}
@@ -54,6 +61,10 @@ export default function AuthPage({ mode }: Props) {
 }
 const s=StyleSheet.create({
  page:{flex:1,backgroundColor:'#F5F8FF'},center:{flex:1,justifyContent:'center',alignItems:'center',padding:20},
+ webPage:{flex:1,backgroundColor:'#101D2D'},webCenter:{flex:1,flexDirection:'row',justifyContent:'center',alignItems:'center',padding:32,gap:48,flexWrap:'wrap'},
+ webIntro:{width:'100%',maxWidth:430,paddingVertical:28},webEyebrow:{fontSize:11,fontWeight:'900',letterSpacing:2,color:'#D7A94B'},webHeadline:{fontSize:42,lineHeight:49,fontWeight:'900',color:'#FFFFFF',marginTop:22},webDescription:{fontSize:15,lineHeight:25,color:'#B5C1CE',marginTop:15},webPoints:{gap:15,marginTop:34},webPoint:{fontSize:12,fontWeight:'700',color:'#DCE4EB',backgroundColor:'#1A3048',padding:14,borderRadius:10,overflow:'hidden'},
+ webCard:{width:'100%',maxWidth:440,backgroundColor:'#FFFFFF',padding:30,borderRadius:18,borderWidth:1,borderColor:'#30465D'},
+ webBack:{color:'#40566D'}, 
  card:{width:'100%',maxWidth:440,backgroundColor:'#fff',padding:28,borderRadius:18,borderWidth:1,borderColor:'#E8EDF5'},
  back:{color:'#1455E8',fontWeight:'700',marginBottom:26},logo:{fontSize:18,fontWeight:'900',color:'#101B35'},
  title:{fontSize:27,fontWeight:'900',color:'#14213D',marginTop:26},sub:{color:'#7B8799',fontSize:13,lineHeight:20,marginTop:8,marginBottom:18},
