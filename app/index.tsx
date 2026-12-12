@@ -144,7 +144,7 @@ export default function HomePage() {
         <View style={[s.nav, { maxWidth: 1200 }]}>
           <Link href="/" asChild><Pressable><Text style={s.logo}>FLASH <Text style={s.logoAccent}>REMIT</Text></Text></Pressable></Link>
           <View style={s.navActions}>
-            <Link href="/country/IN" asChild><Pressable><Text style={s.login}>Destinations</Text></Pressable></Link>
+            <Link href="/web-destinations" asChild><Pressable><Text style={s.login}>Destinations</Text></Pressable></Link>
             <Link href="/login" asChild><Pressable><Text style={s.login}>Log in</Text></Pressable></Link>
             <Link href="/register" asChild><Pressable style={s.smallBtn}><Text style={s.btnText}>Get Started</Text></Pressable></Link>
           </View>
@@ -211,7 +211,7 @@ export default function HomePage() {
               ['MY','🇲🇾','Malaysia','MYR'],['SG','🇸🇬','Singapore','SGD'],['EG','🇪🇬','Egypt','EGP'],['GB','🇬🇧','United Kingdom','GBP'],
               ['US','🇺🇸','United States','USD'],['CA','🇨🇦','Canada','CAD'],['AU','🇦🇺','Australia','AUD'],['ES','🇪🇸','Spain','EUR'],
               ['IT','🇮🇹','Italy','EUR'],['FR','🇫🇷','France','EUR'],['DE','🇩🇪','Germany','EUR'],['NL','🇳🇱','Netherlands','EUR']
-            ].map(country=><Link key={country[0]} href={'/country/'+country[0]} asChild><Pressable style={s.destinationCard}>
+            ].map(country=><Link key={country[0]} href={'/web-country/'+country[0]} asChild><Pressable style={s.destinationCard}>
               <Text style={s.destinationFlag}>{country[1]}</Text><View style={s.destinationCopy}><Text style={s.destinationName}>{country[2]}</Text><Text style={s.destinationCurrency}>{country[3]} · Explore country</Text></View><Text style={s.destinationArrow}>›</Text>
             </Pressable></Link>)}
           </View>
