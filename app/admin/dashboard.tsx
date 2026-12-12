@@ -12,6 +12,8 @@ const sections = [
   { key: 'wallets', label: 'Wallets & ledger', mark: '▣' },
   { key: 'transfers', label: 'Wallet transfers', mark: '⇄' },
   { key: 'remittances', label: 'Remittance requests', mark: '⇢' },
+  { key: 'cancellations', label: 'Cancellation requests', mark: '↶' },
+  { key: 'refunds', label: 'Refund processing', mark: '₹' },
   { key: 'beneficiaries', label: 'Beneficiaries', mark: '♙' },
   { key: 'reports', label: 'Reports', mark: '▥' },
   { key: 'settings', label: 'Settings', mark: '⚙' },
