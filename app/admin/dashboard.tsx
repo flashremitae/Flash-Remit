@@ -131,6 +131,7 @@ export default function AdminDashboard() {
     const queries: Record<string, any> = {
       customers: supabase.from('profiles').select('*').order('created_at',{ascending:false}).limit(100),
       deposits: supabase.from('deposit_requests').select('*').order('created_at',{ascending:false}).limit(100),
+      addFunds: supabase.from('deposit_requests').select('*').order('created_at',{ascending:false}).limit(100),
       wallets: supabase.from('wallets').select('*').order('created_at',{ascending:false}).limit(100),
       transfers: supabase.from('wallet_transfers').select('*').order('created_at',{ascending:false}).limit(100),
       remittances: supabase.from('remittance_requests').select('*,beneficiaries(recipient_name,country_name,payout_method,bank_name,bank_account_reference,iban,mobile_number)').order('created_at',{ascending:false}).limit(100),
