@@ -49,6 +49,8 @@ export default function RemittanceHistory(){
    if(cancelled)return;
    channel=supabase.channel('customer-remittance-live-'+data.user.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'remittance_requests',filter:'user_id=eq.'+data.user.id},()=>{load();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'remittance_cancellation_requests',filter:'user_id=eq.'+data.user.id},()=>{load();})
+    .on('postgres_changes',{event:'*',schema:'public',table:'refund_requests',filter:'user_id=eq.'+data.user.id},()=>{load();})
     .on('postgres_changes',{event:'*',schema:'public',table:'wallet_transactions',...(wallet?.id?{filter:'wallet_id=eq.'+wallet.id}:{})},()=>{load();})
     .subscribe();
   };
