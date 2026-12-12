@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
+import { unregisterCustomerPushToken } from '../lib/pushNotifications';
 
 type KycStatus = 'pending' | 'under_review' | 'approved' | 'rejected' | '';
 type Wallet = { id: string; currency: string; status: string };
