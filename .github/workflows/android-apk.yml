@@ -59,6 +59,14 @@ jobs:
         run: npm install
       - name: Check TypeScript
         run: npx tsc --noEmit
+      - name: Configure Firebase Cloud Messaging
+        shell: bash
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON is not configured. APKs can build, but Android push delivery will not work until Firebase credentials are added."
+          fi
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
       - name: Build release APK
