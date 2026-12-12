@@ -28,7 +28,8 @@
     "@expo/metro-runtime": "~6.1.2",
     "expo-document-picker": "~14.0.8",
     "expo-print": "~15.0.7",
-    "expo-sharing": "~14.0.7"
+    "expo-sharing": "~14.0.7",
+    "expo-notifications": "~0.32.17"
   },
   "devDependencies": {
     "@types/react": "~19.1.10",
