@@ -113,7 +113,12 @@ export default function AdminDashboard() {
       reviewed_at: status === 'under_review' ? null : new Date().toISOString()
     }).eq('id', id);
     if (error) setDataError(error.message);
-    else { setKycRows(rows => rows.map(row => row.id === id ? { ...row, status, admin_notes: (notes[id] || '').trim() || null } : row)); await loadOverview(); }
+    else {
+      setKycRows(rows => rows.map(row => row.id === id ? { ...row, status, admin_notes: (notes[id] || '').trim() || null } : row));
+      await loadOverview();
+      const application = kycRows.find(row => row.id === id);
+      if (application && status !== 'under_review') await sendCustomerPush(application.user_id, status === 'approved' ? 'Identity verification approved' : 'Identity verification update', status === 'approved' ? 'Your Flash Remit identity verification has been approved.' : 'Your Flash Remit identity verification needs attention. Please open the app for details.', 'kyc_' + status, id, '/dashboard');
+    }
     setReviewBusy('');
   };
 
