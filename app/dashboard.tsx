@@ -58,6 +58,18 @@ export default function Dashboard() {
   }, [router]);
 
   useEffect(() => { loadAccount(); }, [loadAccount]);
+  useEffect(() => {
+    let channel:any=null;let cancelled=false;
+    const connect=async()=>{
+      const {data}=await supabase.auth.getUser();if(cancelled||!data.user)return;
+      channel=supabase.channel('customer-dashboard-live-'+data.user.id)
+        .on('postgres_changes',{event:'*',schema:'public',table:'wallet_transactions'},()=>{loadAccount();})
+        .on('postgres_changes',{event:'*',schema:'public',table:'kyc_applications',filter:'user_id=eq.'+data.user.id},()=>{loadAccount();})
+        .subscribe();
+    };
+    connect();
+    return()=>{cancelled=true;if(channel)supabase.removeChannel(channel);};
+  },[loadAccount]);
 
   const signOut = async () => { await supabase.auth.signOut(); router.replace('/'); };
   const statusLabel = kycStatus ? kycStatus.replace('_', ' ').toUpperCase() : 'NOT SUBMITTED';
