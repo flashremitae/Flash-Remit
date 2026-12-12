@@ -30,6 +30,16 @@ export default function RemittanceHistory(){
   if(w.data){const {data:entries,error:e}=await supabase.from('wallet_transactions').select('entry_type,amount,status').eq('wallet_id',w.data.id).eq('status','posted');if(e)setError(e.message);else setBalance((entries||[]).reduce((sum,x)=>sum+(['deposit_credit','refund_credit','transfer_credit'].includes(x.entry_type)?Number(x.amount):-Number(x.amount)),0));}else setBalance(0);
   setLoading(false);
  },[router]);
+ const submitCancellation=async(row:Request)=>{
+  const reason=(requestNotes[row.id]||'').trim();if(reason.length<5){setError('Enter a cancellation reason of at least 5 characters.');return;}
+  setSaving(true);setError('');const {error:e}=await supabase.rpc('request_remittance_cancellation',{p_request_id:row.id,p_reason:reason});
+  if(e)setError(e.message);else{setNotice('Cancellation request submitted. Our team will review it.');setRequestNotes(old=>({...old,[row.id]:''}));await load();}setSaving(false);
+ };
+ const submitRefund=async(row:Request)=>{
+  const reason=(requestNotes[row.id]||'').trim();if(reason.length<5){setError('Enter a refund reason of at least 5 characters.');return;}
+  setSaving(true);setError('');const {error:e}=await supabase.rpc('request_remittance_refund',{p_request_id:row.id,p_reason:reason});
+  if(e)setError(e.message);else{setNotice('Refund request submitted. Our team will review it.');setRequestNotes(old=>({...old,[row.id]:''}));await load();}setSaving(false);
+ };
  useEffect(()=>{load();},[load]);
  useEffect(()=>{
   let channel:any=null;let cancelled=false;
