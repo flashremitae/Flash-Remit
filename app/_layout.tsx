@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
+import { registerCustomerPushToken } from '../lib/pushNotifications';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import FlashRemitSplash from '../components/FlashRemitSplash';
@@ -75,10 +78,30 @@ export default function RootLayout() {
   }, [signedIn]);
 
   useEffect(() => {
+    if (!signedIn || Platform.OS === 'web' || Constants.expoConfig?.extra?.appVariant === 'admin') return;
+    let active = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (active && data.user) registerCustomerPushToken(data.user.id).catch((error) => console.warn('Push registration failed:', error));
+    });
+    const responseListener = Notifications.addNotificationResponseReceivedListener((response) => {
+      const target = response.notification.request.content.data?.route;
+      if (typeof target === 'string' && target.startsWith('/')) router.push(target as never);
+    });
+    return () => { active = false; responseListener.remove(); };
+  }, [signedIn, router]);
+
+  useEffect(() => {
     if (!ready || !introFinished) return;
-    const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/admin/login';
-    if (!signedIn && !publicRoute) router.replace(pathname.startsWith('/admin') ? '/admin/login' : '/login');
-    else if (signedIn && (pathname === '/login' || pathname === '/register')) router.replace('/dashboard');
+    const isNative = Platform.OS !== 'web';
+    const appVariant = Constants.expoConfig?.extra?.appVariant || 'customer';
+    const isAdminRoute = pathname.startsWith('/admin');
+    if (isNative && appVariant === 'admin' && !isAdminRoute) router.replace('/admin/login');
+    else if (isNative && appVariant === 'customer' && isAdminRoute) router.replace('/login');
+    else {
+      const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/admin/login';
+      if (!signedIn && !publicRoute) router.replace(pathname.startsWith('/admin') ? '/admin/login' : '/login');
+      else if (signedIn && (pathname === '/login' || pathname === '/register')) router.replace('/dashboard');
+    }
   }, [ready, introFinished, signedIn, pathname, router]);
 
   if (!ready || !introFinished) return <FlashRemitSplash />;

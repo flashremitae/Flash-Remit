@@ -9,9 +9,12 @@ const sections = [
   { key: 'customers', label: 'Customers', mark: '◎' },
   { key: 'kyc', label: 'KYC review', mark: '▤' },
   { key: 'deposits', label: 'Deposit review', mark: '⇩' },
+  { key: 'addFunds', label: 'Add funds reviews', mark: '＋' },
   { key: 'wallets', label: 'Wallets & ledger', mark: '▣' },
   { key: 'transfers', label: 'Wallet transfers', mark: '⇄' },
   { key: 'remittances', label: 'Remittance requests', mark: '⇢' },
+  { key: 'cancellations', label: 'Cancellation requests', mark: '↶' },
+  { key: 'refunds', label: 'Refund processing', mark: '₹' },
   { key: 'beneficiaries', label: 'Beneficiaries', mark: '♙' },
   { key: 'reports', label: 'Reports', mark: '▥' },
   { key: 'settings', label: 'Settings', mark: '⚙' },
@@ -44,6 +47,7 @@ export default function AdminDashboard() {
   const [moduleBusy, setModuleBusy] = useState('');
   const [depositNotes, setDepositNotes] = useState<Record<string,string>>({});
   const [depositConfirmed, setDepositConfirmed] = useState<Record<string,boolean>>({});
+  const [cancellationPayoutConfirmed, setCancellationPayoutConfirmed] = useState<Record<string,boolean>>({});
   const [supportReplies, setSupportReplies] = useState<Record<string,string>>({});
   const [remittanceInputs, setRemittanceInputs] = useState<Record<string,{fee:string;rate:string;recipient:string;reference:string;notes:string}>>({});
   const [remittancePool,setRemittancePool] = useState({admin_pool_balance:0,holding_balance:0});
@@ -66,6 +70,10 @@ export default function AdminDashboard() {
   }, [router]);
 
   const signOut = async () => { await supabase.auth.signOut(); router.replace('/admin/login'); };
+  const sendCustomerPush = async (userId: string, title: string, body: string, eventType: string, recordId: string, route: string) => {
+    const { error } = await supabase.functions.invoke('send-customer-push', { body: { user_id: userId, title, body, event_type: eventType, related_record_id: recordId, route } });
+    if (error) setDataError('Status saved, but the customer push notification could not be sent. Check the push function configuration.');
+  };
   const loadNotifications = async () => {
     const { data, error } = await supabase.from('admin_notifications').select('id,event_type,title,body,is_read,created_at,related_record_id').order('created_at', { ascending: false }).limit(100);
     if (error) setDataError(error.message); else setNotifications(data || []);
@@ -109,7 +117,12 @@ export default function AdminDashboard() {
       reviewed_at: status === 'under_review' ? null : new Date().toISOString()
     }).eq('id', id);
     if (error) setDataError(error.message);
-    else { setKycRows(rows => rows.map(row => row.id === id ? { ...row, status, admin_notes: (notes[id] || '').trim() || null } : row)); await loadOverview(); }
+    else {
+      setKycRows(rows => rows.map(row => row.id === id ? { ...row, status, admin_notes: (notes[id] || '').trim() || null } : row));
+      await loadOverview();
+      const application = kycRows.find(row => row.id === id);
+      if (application && status !== 'under_review') await sendCustomerPush(application.user_id, status === 'approved' ? 'Identity verification approved' : 'Identity verification update', status === 'approved' ? 'Your Flash Remit identity verification has been approved.' : 'Your Flash Remit identity verification needs attention. Please open the app for details.', 'kyc_' + status, id, '/dashboard');
+    }
     setReviewBusy('');
   };
 
@@ -118,9 +131,12 @@ export default function AdminDashboard() {
     const queries: Record<string, any> = {
       customers: supabase.from('profiles').select('*').order('created_at',{ascending:false}).limit(100),
       deposits: supabase.from('deposit_requests').select('*').order('created_at',{ascending:false}).limit(100),
+      addFunds: supabase.from('deposit_requests').select('*').order('created_at',{ascending:false}).limit(100),
       wallets: supabase.from('wallets').select('*').order('created_at',{ascending:false}).limit(100),
       transfers: supabase.from('wallet_transfers').select('*').order('created_at',{ascending:false}).limit(100),
       remittances: supabase.from('remittance_requests').select('*,beneficiaries(recipient_name,country_name,payout_method,bank_name,bank_account_reference,iban,mobile_number)').order('created_at',{ascending:false}).limit(100),
+      cancellations: supabase.from('remittance_cancellation_requests').select('*,remittance_requests(amount_aed,status,payout_currency,user_id)').order('created_at',{ascending:false}).limit(100),
+      refunds: supabase.from('refund_requests').select('*,remittance_requests(amount_aed,status,payout_currency,user_id)').order('created_at',{ascending:false}).limit(100),
       beneficiaries: supabase.from('beneficiaries').select('*').order('created_at',{ascending:false}).limit(100),
       reports: supabase.from('wallet_transactions').select('*').order('created_at',{ascending:false}).limit(100),
       support: supabase.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(100),
@@ -166,7 +182,12 @@ export default function AdminDashboard() {
       p_deposit_id:id,p_decision:decision,p_notes:(depositNotes[id]||'').trim()||null,
       p_confirmed_funds:decision==='approved' && depositConfirmed[id]===true
     });
-    if(error)setDataError(error.message); else { setDepositConfirmed(old=>({...old,[id]:false})); await loadModule('deposits'); await loadOverview(); }
+    if(error)setDataError(error.message); else {
+      setDepositConfirmed(old=>({...old,[id]:false}));
+      const deposit = moduleRows.find(row => row.id === id);
+      await loadModule('deposits'); await loadOverview();
+      if (deposit && decision !== 'under_review') await sendCustomerPush(deposit.user_id, decision === 'approved' ? 'Deposit approved' : 'Deposit not approved', decision === 'approved' ? 'Your deposit has been verified and your wallet has been credited.' : 'Your deposit request was not approved. Open the app to review the details.', 'deposit_' + decision, id, '/history');
+    }
     setModuleBusy('');
   };
 
@@ -179,7 +200,42 @@ export default function AdminDashboard() {
     if(error)setDataError(error.message); else {
       const {error:emailError}=await supabase.functions.invoke('notify-remittance-status',{body:{request_id:id}});
       if(emailError)setDataError('Remittance status saved, but the customer email could not be sent. Check Resend configuration and function logs.');
+      const remittance = moduleRows.find(row => row.id === id);
       await loadModule('remittances'); await loadOverview();
+      if (remittance) {
+        const pushCopy: Record<string, {title:string;body:string}> = {
+          process: { title: 'Remittance processing', body: 'Your remittance is now being processed.' },
+          reject: { title: 'Remittance rejected', body: 'Your remittance was rejected and the eligible amount has been returned to your wallet.' },
+          complete: { title: 'Remittance completed', body: 'Your remittance payout has been marked completed.' },
+          fail: { title: 'Remittance update', body: 'Your remittance payout could not be completed. Please check the app for the next steps.' },
+          refund: { title: 'Refund processed', body: 'Your remittance refund has been credited to your Flash Remit wallet.' },
+        };
+        const copy = pushCopy[action];
+        await sendCustomerPush(remittance.user_id, copy.title, copy.body, 'remittance_' + action, id, '/history');
+      }
+    }
+    setModuleBusy('');
+  };
+
+  const reviewCancellation = async (row: any, decision: 'approved'|'rejected') => {
+    const confirmed = cancellationPayoutConfirmed[row.id] === true;
+    if (decision === 'approved' && row.remittance_requests?.status === 'processing' && !confirmed) { setDataError('Confirm the external payout has not been sent before approving cancellation.'); return; }
+    setModuleBusy(row.id); setDataError('');
+    const { error } = await supabase.rpc('admin_review_remittance_cancellation', { p_cancellation_id: row.id, p_decision: decision, p_notes: (depositNotes[row.id] || '').trim() || null, p_confirm_payout_not_sent: confirmed });
+    if (error) setDataError(error.message);
+    else {
+      await sendCustomerPush(row.user_id, decision === 'approved' ? 'Transfer cancellation approved' : 'Transfer cancellation declined', decision === 'approved' ? 'Your cancellation request was approved and the eligible amount was returned to your wallet.' : 'Your cancellation request was declined. Open the app for details.', 'cancellation_' + decision, row.remittance_request_id, '/remittance-history');
+      await loadModule('cancellations');
+    }
+    setModuleBusy('');
+  };
+  const processRefundRequest = async (row: any, decision: 'approved'|'rejected') => {
+    setModuleBusy(row.id); setDataError('');
+    const { error } = await supabase.rpc('admin_process_refund', { p_refund_request_id: row.id, p_decision: decision, p_notes: (depositNotes[row.id] || '').trim() || null });
+    if (error) setDataError(error.message);
+    else {
+      await sendCustomerPush(row.user_id, decision === 'approved' ? 'Refund processed' : 'Refund request declined', decision === 'approved' ? 'Your refund has been credited to your Flash Remit wallet.' : 'Your refund request was declined. Open the app for details.', 'refund_request_' + decision, row.remittance_request_id, '/refunds');
+      await loadModule('refunds');
     }
     setModuleBusy('');
   };
@@ -194,14 +250,17 @@ export default function AdminDashboard() {
     if (active === 'overview') loadOverview();
     if (active === 'notifications') loadNotifications();
     if (active === 'kyc') loadKyc();
-    if (['customers','deposits','wallets','transfers','remittances','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
+    if (['customers','deposits','addFunds','wallets','transfers','remittances','cancellations','refunds','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
   }, [allowed, active]);
   useEffect(() => {
     if (!allowed) return;
     const channel = supabase.channel('flash-remit-admin-notifications')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'admin_notifications' }, () => { loadOverview(); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'deposit_requests' }, () => { if (['deposits','addFunds'].includes(active)) loadModule(active); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'support_tickets' }, () => { if (active === 'support') loadModule('support'); })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'remittance_requests' }, () => { if (active === 'remittances') loadModule('remittances'); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'remittance_requests' }, () => { if (['remittances','cancellations','refunds'].includes(active)) loadModule(active); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'remittance_cancellation_requests' }, () => { if (active === 'cancellations') loadModule('cancellations'); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'refund_requests' }, () => { if (active === 'refunds') loadModule('refunds'); })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [allowed, active]);
@@ -313,10 +372,26 @@ export default function AdminDashboard() {
             </View>;
           }) : <Text style={s.panelSub}>No international remittance requests yet.</Text>}
         </View>
-        : active === 'deposits' || active === 'transfers' ? <View style={s.panel}>
-          <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>{active==='deposits'?'Review deposit evidence and credit only after independently confirming cleared funds.':'Internal AED wallet transfers recorded in the ledger. These are not international payouts.'}</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+        : active === 'cancellations' || active === 'refunds' ? <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>Customer requests are reviewed with a reason and a recorded administrator decision.</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
           {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
-            {active==='deposits' ? <>
+            <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.remittance_requests?.amount_aed||0).toFixed(2)} · {row.remittance_request_id.slice(0,8)}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+            <Text style={s.detailText}>Customer: {row.user_id} · Remittance status: {row.remittance_requests?.status || '—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
+            <Text style={s.detailText}>Customer reason: {row.reason}</Text>
+            <TextInput value={depositNotes[row.id]||''} onChangeText={v=>setDepositNotes(old=>({...old,[row.id]:v}))} placeholder="Administrator decision notes" multiline style={s.notesInput}/>
+            {row.status === 'pending' ? <>
+              {active === 'cancellations' && row.remittance_requests?.status === 'processing' ? <Pressable onPress={()=>setCancellationPayoutConfirmed(old=>({...old,[row.id]:!old[row.id]}))} style={s.confirmRow}><Text style={s.confirmMark}>{cancellationPayoutConfirmed[row.id]?'☑':'☐'}</Text><Text style={s.detailText}>I confirm the external payout has not been sent.</Text></Pressable> : null}
+              <View style={s.actionRow}>
+                <Pressable disabled={moduleBusy===row.id} onPress={()=>active==='cancellations'?reviewCancellation(row,'rejected'):processRefundRequest(row,'rejected')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject request</Text></Pressable>
+                <Pressable disabled={moduleBusy===row.id || (active==='cancellations' && row.remittance_requests?.status==='processing' && !cancellationPayoutConfirmed[row.id])} onPress={()=>active==='cancellations'?reviewCancellation(row,'approved'):processRefundRequest(row,'approved')} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':active==='cancellations'?'Approve & refund':'Approve & process refund'}</Text></Pressable>
+              </View>
+            </> : <Text style={s.detailText}>Reviewed: {row.reviewed_at ? new Date(row.reviewed_at).toLocaleString() : '—'} · Notes: {row.admin_notes || '—'}</Text>}
+          </View>) : <Text style={s.panelSub}>No {active==='cancellations'?'cancellation':'refund'} requests yet.</Text>}
+        </View>
+        : active === 'deposits' || active === 'addFunds' || active === 'transfers' ? <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>{active==='transfers'?'Internal AED wallet transfers recorded in the ledger. These are not international payouts.':active==='addFunds'?'Review customer add-funds requests and credit only after confirming cleared funds.':'Review deposit evidence and credit only after independently confirming cleared funds.'}</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+          {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
+            {active!=='transfers' ? <>
               <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.amount).toLocaleString('en-AE',{minimumFractionDigits:2})}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
               <Text style={s.queueDesc}>{row.payment_option || row.deposit_method.replace('_',' ')} · Customer: {row.user_id}</Text>
               <Text style={s.detailText}>Payment reference: {row.payment_reference||'—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
