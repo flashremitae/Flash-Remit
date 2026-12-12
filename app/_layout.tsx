@@ -1,8 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { Platform } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import FlashRemitSplash from '../components/FlashRemitSplash';
+
+const WEB_SESSION_STARTED_AT = 'flash_remit_web_session_started_at';
+const WEB_SESSION_MAX_AGE = 24 * 60 * 60 * 1000;
+
+function isSessionWithinWebLimit(session: unknown) {
+  if (!session) return false;
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return true;
+
+  const stored = Number(window.localStorage.getItem(WEB_SESSION_STARTED_AT));
+  if (!stored || !Number.isFinite(stored)) {
+    window.localStorage.setItem(WEB_SESSION_STARTED_AT, String(Date.now()));
+    return true;
+  }
+  if (Date.now() - stored >= WEB_SESSION_MAX_AGE) {
+    window.localStorage.removeItem(WEB_SESSION_STARTED_AT);
+    Promise.resolve().then(() => supabase.auth.signOut({ scope: 'local' }));
+    return false;
+  }
+  return true;
+}
 
 export default function RootLayout() {
   const router = useRouter();
@@ -20,20 +40,39 @@ export default function RootLayout() {
     let mounted = true;
     supabase.auth.getSession().then(({ data }) => {
       if (mounted) {
-        setSignedIn(Boolean(data.session));
+        setSignedIn(isSessionWithinWebLimit(data.session));
         setReady(true);
       }
     }).catch(() => {
       if (mounted) setReady(true);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) setSignedIn(Boolean(session));
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return;
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        if (event === 'SIGNED_IN') {
+          window.localStorage.setItem(WEB_SESSION_STARTED_AT, String(Date.now()));
+        } else if (event === 'SIGNED_OUT') {
+          window.localStorage.removeItem(WEB_SESSION_STARTED_AT);
+        }
+      }
+      setSignedIn(isSessionWithinWebLimit(session));
     });
     return () => {
       mounted = false;
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!signedIn || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const started = Number(window.localStorage.getItem(WEB_SESSION_STARTED_AT));
+    const remaining = Math.max(0, WEB_SESSION_MAX_AGE - (Date.now() - started));
+    const timer = setTimeout(() => {
+      window.localStorage.removeItem(WEB_SESSION_STARTED_AT);
+      supabase.auth.signOut({ scope: 'local' });
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [signedIn]);
 
   useEffect(() => {
     if (!ready || !introFinished) return;
