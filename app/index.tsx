@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View, Pressable, TextInput, useWindowDimensions, Animated, Linking, Platform, ActivityIndicator } from 'react-native';
+import { SafeAreaView, ScrollView, StyleSheet, Text, View, Pressable, TextInput, useWindowDimensions, Animated, Linking, Platform, ActivityIndicator, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import { Link } from 'expo-router';
@@ -142,7 +142,7 @@ export default function HomePage() {
     <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
       <View style={s.navOuter}>
         <View style={[s.nav, { maxWidth: 1200 }]}>
-          <Link href="/" asChild><Pressable><Text style={s.logo}>FLASH <Text style={s.logoAccent}>REMIT</Text></Text></Pressable></Link>
+          <Link href="/" asChild><Pressable style={s.brandLockup}><Image source={require('../assets/flash-remit-icon.png')} style={s.brandLogoImage} resizeMode="contain"/><Text style={s.logo}>FLASH <Text style={s.logoAccent}>REMIT</Text></Text></Pressable></Link>
           <View style={s.navActions}>
             <Link href="/web-destinations" asChild><Pressable><Text style={s.login}>Destinations</Text></Pressable></Link>
             <Link href="/login" asChild><Pressable><Text style={s.login}>Log in</Text></Pressable></Link>
@@ -276,7 +276,7 @@ const s = StyleSheet.create({
   tickerMeta:{position:'absolute',right:0,bottom:0,backgroundColor:'#142438',paddingHorizontal:7,paddingVertical:2,zIndex:3},tickerMetaText:{fontSize:7,color:'#AEBBC7'},
   navOuter:{backgroundColor:'#fff',borderBottomWidth:1,borderBottomColor:'#E9EDF2'},
   nav:{width:'100%',alignSelf:'center',minHeight:78,paddingHorizontal:24,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  logo:{fontSize:21,fontWeight:'900',letterSpacing:-.7,color:'#14243B'},logoAccent:{color:'#54718D'},
+  brandLockup:{flexDirection:'row',alignItems:'center',gap:9},brandLogoImage:{width:36,height:36},logo:{fontSize:21,fontWeight:'900',letterSpacing:-.7,color:'#14243B'},logoAccent:{color:'#54718D'},
   navActions:{flexDirection:'row',alignItems:'center',gap:22},login:{color:'#26384D',fontWeight:'700',fontSize:14},
   smallBtn:{backgroundColor:'#263B52',paddingVertical:12,paddingHorizontal:19,borderRadius:9},btnText:{color:'#fff',fontWeight:'800',fontSize:14},
   heroWrap:{backgroundColor:'#F3F6F8',paddingHorizontal:24},hero:{width:'100%',alignSelf:'center',paddingTop:62,paddingBottom:68,gap:46,alignItems:'center'},
