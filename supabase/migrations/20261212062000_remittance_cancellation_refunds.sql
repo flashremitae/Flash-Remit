@@ -22,7 +22,7 @@ drop policy if exists "Admins view cancellation requests" on public.remittance_c
 create policy "Admins view cancellation requests" on public.remittance_cancellation_requests
 for select to authenticated using (exists (
   select 1 from public.user_roles ur where ur.user_id=(select auth.uid())
-  and ur.role in ('super_admin','admin','operations','finance')
+  and ur.role in ('super_admin','admin','compliance','operations','finance')
 ));
 drop policy if exists "Customers request own remittance cancellation" on public.remittance_cancellation_requests;
 create policy "Customers request own remittance cancellation" on public.remittance_cancellation_requests
@@ -56,7 +56,7 @@ drop policy if exists "Admins view refund requests" on public.refund_requests;
 create policy "Admins view refund requests" on public.refund_requests
 for select to authenticated using (exists (
   select 1 from public.user_roles ur where ur.user_id=(select auth.uid())
-  and ur.role in ('super_admin','admin','operations','finance')
+  and ur.role in ('super_admin','admin','compliance','operations','finance')
 ));
 drop policy if exists "Customers request own remittance refund" on public.refund_requests;
 create policy "Customers request own remittance refund" on public.refund_requests
@@ -90,7 +90,7 @@ as $$
 declare v_admin uuid:=auth.uid(); v_cancel public.remittance_cancellation_requests%rowtype;
   v_req public.remittance_requests%rowtype; v_wallet public.wallets%rowtype; v_tx uuid;
 begin
-  if v_admin is null or not exists(select 1 from public.user_roles ur where ur.user_id=v_admin and ur.role in ('super_admin','admin','operations','finance')) then
+  if v_admin is null or not exists(select 1 from public.user_roles ur where ur.user_id=v_admin and ur.role in ('super_admin','admin','compliance','operations','finance')) then
     raise exception 'Administrator access is required.';
   end if;
   if p_decision not in ('approved','rejected') then raise exception 'Invalid cancellation decision.'; end if;
@@ -146,7 +146,7 @@ as $$
 declare v_admin uuid:=auth.uid(); v_refund public.refund_requests%rowtype;
   v_req public.remittance_requests%rowtype; v_wallet public.wallets%rowtype; v_tx uuid;
 begin
-  if v_admin is null or not exists(select 1 from public.user_roles ur where ur.user_id=v_admin and ur.role in ('super_admin','admin','operations','finance')) then
+  if v_admin is null or not exists(select 1 from public.user_roles ur where ur.user_id=v_admin and ur.role in ('super_admin','admin','compliance','operations','finance')) then
     raise exception 'Administrator access is required.';
   end if;
   if p_decision not in ('approved','rejected') then raise exception 'Invalid refund decision.'; end if;
