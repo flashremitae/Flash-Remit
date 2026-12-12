@@ -92,9 +92,16 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready || !introFinished) return;
-    const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/admin/login';
-    if (!signedIn && !publicRoute) router.replace(pathname.startsWith('/admin') ? '/admin/login' : '/login');
-    else if (signedIn && (pathname === '/login' || pathname === '/register')) router.replace('/dashboard');
+    const isNative = Platform.OS !== 'web';
+    const appVariant = Constants.expoConfig?.extra?.appVariant || 'customer';
+    const isAdminRoute = pathname.startsWith('/admin');
+    if (isNative && appVariant === 'admin' && !isAdminRoute) router.replace('/admin/login');
+    else if (isNative && appVariant === 'customer' && isAdminRoute) router.replace('/login');
+    else {
+      const publicRoute = pathname === '/' || pathname === '/login' || pathname === '/register' || pathname === '/admin/login';
+      if (!signedIn && !publicRoute) router.replace(pathname.startsWith('/admin') ? '/admin/login' : '/login');
+      else if (signedIn && (pathname === '/login' || pathname === '/register')) router.replace('/dashboard');
+    }
   }, [ready, introFinished, signedIn, pathname, router]);
 
   if (!ready || !introFinished) return <FlashRemitSplash />;
