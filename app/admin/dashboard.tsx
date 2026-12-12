@@ -369,6 +369,22 @@ export default function AdminDashboard() {
             </View>;
           }) : <Text style={s.panelSub}>No international remittance requests yet.</Text>}
         </View>
+        : active === 'cancellations' || active === 'refunds' ? <View style={s.panel}>
+          <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>Customer requests are reviewed with a reason and a recorded administrator decision.</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
+          {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
+            <View style={s.panelHead}><Text style={s.queueTitle}>AED {Number(row.remittance_requests?.amount_aed||0).toFixed(2)} · {row.remittance_request_id.slice(0,8)}</Text><Text style={s.statusText}>{String(row.status).toUpperCase()}</Text></View>
+            <Text style={s.detailText}>Customer: {row.user_id} · Remittance status: {row.remittance_requests?.status || '—'} · Submitted: {new Date(row.created_at).toLocaleString()}</Text>
+            <Text style={s.detailText}>Customer reason: {row.reason}</Text>
+            <TextInput value={depositNotes[row.id]||''} onChangeText={v=>setDepositNotes(old=>({...old,[row.id]:v}))} placeholder="Administrator decision notes" multiline style={s.notesInput}/>
+            {row.status === 'pending' ? <>
+              {active === 'cancellations' && row.remittance_requests?.status === 'processing' ? <Pressable onPress={()=>setCancellationPayoutConfirmed(old=>({...old,[row.id]:!old[row.id]}))} style={s.confirmRow}><Text style={s.confirmMark}>{cancellationPayoutConfirmed[row.id]?'☑':'☐'}</Text><Text style={s.detailText}>I confirm the external payout has not been sent.</Text></Pressable> : null}
+              <View style={s.actionRow}>
+                <Pressable disabled={moduleBusy===row.id} onPress={()=>active==='cancellations'?reviewCancellation(row,'rejected'):processRefundRequest(row,'rejected')} style={s.rejectAction}><Text style={s.rejectActionText}>Reject request</Text></Pressable>
+                <Pressable disabled={moduleBusy===row.id || (active==='cancellations' && row.remittance_requests?.status==='processing' && !cancellationPayoutConfirmed[row.id])} onPress={()=>active==='cancellations'?reviewCancellation(row,'approved'):processRefundRequest(row,'approved')} style={s.approveAction}><Text style={s.approveActionText}>{moduleBusy===row.id?'Saving…':active==='cancellations'?'Approve & refund':'Approve & process refund'}</Text></Pressable>
+              </View>
+            </> : <Text style={s.detailText}>Reviewed: {row.reviewed_at ? new Date(row.reviewed_at).toLocaleString() : '—'} · Notes: {row.admin_notes || '—'}</Text>}
+          </View>) : <Text style={s.panelSub}>No {active==='cancellations'?'cancellation':'refund'} requests yet.</Text>}
+        </View>
         : active === 'deposits' || active === 'transfers' ? <View style={s.panel}>
           <View style={s.panelHead}><View><Text style={s.panelTitle}>{current.label}</Text><Text style={s.panelSub}>{active==='deposits'?'Review deposit evidence and credit only after independently confirming cleared funds.':'Internal AED wallet transfers recorded in the ledger. These are not international payouts.'}</Text></View><Pressable onPress={()=>loadModule(active)} style={s.refreshBtn}><Text style={s.refreshText}>{moduleLoading?'Loading…':'Refresh'}</Text></Pressable></View>
           {moduleLoading ? <ActivityIndicator color="#596B80" style={{margin:20}}/> : moduleRows.length ? moduleRows.map(row=><View key={row.id} style={s.recordRow}>
