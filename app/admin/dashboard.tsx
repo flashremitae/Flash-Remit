@@ -214,6 +214,29 @@ export default function AdminDashboard() {
     setModuleBusy('');
   };
 
+  const reviewCancellation = async (row: any, decision: 'approved'|'rejected') => {
+    const confirmed = cancellationPayoutConfirmed[row.id] === true;
+    if (decision === 'approved' && row.remittance_requests?.status === 'processing' && !confirmed) { setDataError('Confirm the external payout has not been sent before approving cancellation.'); return; }
+    setModuleBusy(row.id); setDataError('');
+    const { error } = await supabase.rpc('admin_review_remittance_cancellation', { p_cancellation_id: row.id, p_decision: decision, p_notes: (depositNotes[row.id] || '').trim() || null, p_confirm_payout_not_sent: confirmed });
+    if (error) setDataError(error.message);
+    else {
+      await sendCustomerPush(row.user_id, decision === 'approved' ? 'Transfer cancellation approved' : 'Transfer cancellation declined', decision === 'approved' ? 'Your cancellation request was approved and the eligible amount was returned to your wallet.' : 'Your cancellation request was declined. Open the app for details.', 'cancellation_' + decision, row.remittance_request_id, '/remittance-history');
+      await loadModule('cancellations');
+    }
+    setModuleBusy('');
+  };
+  const processRefundRequest = async (row: any, decision: 'approved'|'rejected') => {
+    setModuleBusy(row.id); setDataError('');
+    const { error } = await supabase.rpc('admin_process_refund', { p_refund_request_id: row.id, p_decision: decision, p_notes: (depositNotes[row.id] || '').trim() || null });
+    if (error) setDataError(error.message);
+    else {
+      await sendCustomerPush(row.user_id, decision === 'approved' ? 'Refund processed' : 'Refund request declined', decision === 'approved' ? 'Your refund has been credited to your Flash Remit wallet.' : 'Your refund request was declined. Open the app for details.', 'refund_request_' + decision, row.remittance_request_id, '/refunds');
+      await loadModule('refunds');
+    }
+    setModuleBusy('');
+  };
+
   const openDepositReceipt = async (path: string) => {
     const {data,error}=await supabase.storage.from('flash-remit-deposits').createSignedUrl(path,60);
     if(error){setDataError(error.message);return;}
