@@ -248,7 +248,7 @@ export default function AdminDashboard() {
     if (active === 'overview') loadOverview();
     if (active === 'notifications') loadNotifications();
     if (active === 'kyc') loadKyc();
-    if (['customers','deposits','wallets','transfers','remittances','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
+    if (['customers','deposits','wallets','transfers','remittances','cancellations','refunds','beneficiaries','reports','support','admins'].includes(active)) loadModule(active);
   }, [allowed, active]);
   useEffect(() => {
     if (!allowed) return;
