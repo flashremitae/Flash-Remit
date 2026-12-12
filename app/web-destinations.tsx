@@ -4,7 +4,8 @@ import { Link } from 'expo-router';
 
 type Country = { cca2:string; name:{common:string;official?:string}; flags?:{png?:string;svg?:string}; region?:string; subregion?:string; capital?:string[]; population?:number; currencies?:Record<string,{name?:string;symbol?:string}> };
 const regions = ['All','Africa','Americas','Asia','Europe','Oceania'];
-const number = (n:number) => new Intl.NumberFormat('en-US').format(n);\nconst flag = (code:string) => String.fromCodePoint(...[...code.toUpperCase()].map(ch=>ch.charCodeAt(0)+127397));
+const number = (n:number) => new Intl.NumberFormat('en-US').format(n);
+const flag = (code:string) => String.fromCodePoint(...[...code.toUpperCase()].map(ch=>ch.charCodeAt(0)+127397));
 export default function WebDestinations(){
  const [countries,setCountries]=useState<Country[]>([]);
  const [query,setQuery]=useState('');
