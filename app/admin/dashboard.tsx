@@ -175,7 +175,12 @@ export default function AdminDashboard() {
       p_deposit_id:id,p_decision:decision,p_notes:(depositNotes[id]||'').trim()||null,
       p_confirmed_funds:decision==='approved' && depositConfirmed[id]===true
     });
-    if(error)setDataError(error.message); else { setDepositConfirmed(old=>({...old,[id]:false})); await loadModule('deposits'); await loadOverview(); }
+    if(error)setDataError(error.message); else {
+      setDepositConfirmed(old=>({...old,[id]:false}));
+      const deposit = moduleRows.find(row => row.id === id);
+      await loadModule('deposits'); await loadOverview();
+      if (deposit && decision !== 'under_review') await sendCustomerPush(deposit.user_id, decision === 'approved' ? 'Deposit approved' : 'Deposit not approved', decision === 'approved' ? 'Your deposit has been verified and your wallet has been credited.' : 'Your deposit request was not approved. Open the app to review the details.', 'deposit_' + decision, id, '/history');
+    }
     setModuleBusy('');
   };
 
