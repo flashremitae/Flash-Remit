@@ -4,7 +4,7 @@ import { Link } from 'expo-router';
 
 type Country = { cca2:string; name:{common:string;official?:string}; flags?:{png?:string;svg?:string}; region?:string; subregion?:string; capital?:string[]; population?:number; currencies?:Record<string,{name?:string;symbol?:string}> };
 const regions = ['All','Africa','Americas','Asia','Europe','Oceania'];
-const number = (n:number) => new Intl.NumberFormat('en-US').format(n);
+const number = (n:number) => new Intl.NumberFormat('en-US').format(n);\nconst flag = (code:string) => String.fromCodePoint(...[...code.toUpperCase()].map(ch=>ch.charCodeAt(0)+127397));
 export default function WebDestinations(){
  const [countries,setCountries]=useState<Country[]>([]);
  const [query,setQuery]=useState('');
@@ -27,7 +27,7 @@ export default function WebDestinations(){
   {error?<Text style={s.error}>{error}</Text>:null}
   {!loading?<Text style={s.count}>{filtered.length} COUNTRIES</Text>:null}
   <View style={s.grid}>{filtered.map(c=>{const currency=c.currencies?Object.keys(c.currencies)[0]:'';return <Link key={c.cca2} href={'/web-country/'+c.cca2} asChild><Pressable style={s.card}>
-    <Text style={s.flag}>{c.flags?.png?'': '🌍'}</Text>
+    <Text style={s.flag}>{flag(c.cca2)}</Text>
     <View style={s.cardCopy}><Text style={s.country}>{c.name.common}</Text><Text style={s.meta}>{c.region||'World'}{c.capital?.[0]?' · '+c.capital[0]:''}</Text><Text style={s.meta}>{currency||'Currency information'}{c.population?' · '+number(c.population)+' people':''}</Text></View><Text style={s.arrow}>›</Text>
   </Pressable></Link>;})}</View>
  </ScrollView></SafeAreaView>;
