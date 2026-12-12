@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
+import countryData from '../data/countries.json';
 
-type Country = { cca2:string; name:{common:string;official?:string}; flags?:{png?:string;svg?:string}; region?:string; subregion?:string; capital?:string[]; population?:number; currencies?:Record<string,{name?:string;symbol?:string}> };
+type Country = { cca2:string; name:{common:string;official?:string}; flags?:{png?:string;svg?:string;emoji?:string}; region?:string; subregion?:string; capital?:string[]; population?:number; currencies?:Record<string,{name?:string;symbol?:string}> };
 const regions = ['All','Africa','Americas','Asia','Europe','Oceania'];
 const number = (n:number) => new Intl.NumberFormat('en-US').format(n);
 const flag = (code:string) => String.fromCodePoint(...[...code.toUpperCase()].map(ch=>ch.charCodeAt(0)+127397));
@@ -12,11 +13,7 @@ export default function WebDestinations(){
  const [region,setRegion]=useState('All');
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
- useEffect(()=>{let live=true;fetch('https://restcountries.com/v3.1/all?fields=name,cca2,flags,region,subregion,capital,population,currencies')
-  .then(r=>{if(!r.ok)throw new Error('Country directory is temporarily unavailable.');return r.json();})
-  .then((data:Country[])=>{if(live)setCountries(data.filter(c=>c.cca2&&c.name?.common).sort((a,b)=>a.name.common.localeCompare(b.name.common)));})
-  .catch(e=>{if(live)setError(e instanceof Error?e.message:'Could not load countries.');})
-  .finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[]);
+ useEffect(()=>{setCountries((countryData as {countries:Country[]}).countries);setLoading(false);},[]);
  const filtered=useMemo(()=>countries.filter(c=>(region==='All'||c.region===region)&&c.name.common.toLowerCase().includes(query.trim().toLowerCase())),[countries,region,query]);
  return <SafeAreaView style={s.page}><ScrollView contentContainerStyle={s.body}>
   <Link href="/" asChild><Pressable><Text style={s.back}>← Flash Remit home</Text></Pressable></Link>
