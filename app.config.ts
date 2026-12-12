@@ -10,6 +10,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme: isAdmin ? "flashremitadmin" : "flashremit",
     android: {
       ...config.android,
+      ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: "./google-services.json" } : {}),
       package: isAdmin ? "com.flashremit.admin" : "com.flashremit.app",
       versionCode: config.android?.versionCode || 1,
     },
