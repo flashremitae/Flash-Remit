@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
-import { registerCustomerPushToken, unregisterCustomerPushToken } from '../lib/pushNotifications';
+import { registerCustomerPushToken } from '../lib/pushNotifications';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import FlashRemitSplash from '../components/FlashRemitSplash';
