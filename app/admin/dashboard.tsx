@@ -132,6 +132,8 @@ export default function AdminDashboard() {
       wallets: supabase.from('wallets').select('*').order('created_at',{ascending:false}).limit(100),
       transfers: supabase.from('wallet_transfers').select('*').order('created_at',{ascending:false}).limit(100),
       remittances: supabase.from('remittance_requests').select('*,beneficiaries(recipient_name,country_name,payout_method,bank_name,bank_account_reference,iban,mobile_number)').order('created_at',{ascending:false}).limit(100),
+      cancellations: supabase.from('remittance_cancellation_requests').select('*,remittance_requests(amount_aed,status,payout_currency,user_id)').order('created_at',{ascending:false}).limit(100),
+      refunds: supabase.from('refund_requests').select('*,remittance_requests(amount_aed,status,payout_currency,user_id)').order('created_at',{ascending:false}).limit(100),
       beneficiaries: supabase.from('beneficiaries').select('*').order('created_at',{ascending:false}).limit(100),
       reports: supabase.from('wallet_transactions').select('*').order('created_at',{ascending:false}).limit(100),
       support: supabase.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(100),
