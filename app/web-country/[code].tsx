@@ -1,20 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import countryData from '../../data/countries.json';
 
-type Country={name:{common:string;official?:string};capital?:string[];population?:number;region?:string;subregion?:string;area?:number;continents?:string[];languages?:Record<string,string>;currencies?:Record<string,{name?:string;symbol?:string}>;flags?:{png?:string}};
+type Country={cca2:string;name:{common:string;official?:string};capital?:string[];population?:number;region?:string;subregion?:string;area?:number;continents?:string[];languages?:Record<string,string>;currencies?:Record<string,{name?:string;symbol?:string}>;flags?:{png?:string}};
 type Place={title:string;extract?:string;thumbnail?:{source:string};fullurl?:string};
 const fmt=(n:number)=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(n);
 export default function WebCountry(){
  const {code}=useLocalSearchParams<{code:string}>();const id=(code||'').toUpperCase();
  const [country,setCountry]=useState<Country|null>(null);const [places,setPlaces]=useState<Place[]>([]);const [loading,setLoading]=useState(true);const [placesLoading,setPlacesLoading]=useState(true);const [error,setError]=useState('');
- useEffect(()=>{let live=true;setLoading(true);setError('');
-  fetch('https://restcountries.com/v3.1/alpha/'+encodeURIComponent(id)+'?fields=name,capital,population,region,subregion,area,continents,languages,currencies,flags')
-   .then(r=>{if(!r.ok)throw new Error('Country information is unavailable.');return r.json();})
-   .then(d=>{const c=Array.isArray(d)?d[0]:d;if(live)setCountry(c);return c;})
-   .catch(e=>{if(live)setError(e instanceof Error?e.message:'Could not load country information.');})
-   .finally(()=>{if(live)setLoading(false);});
-  return()=>{live=false;};
+ useEffect(()=>{setLoading(true);setError('');
+  const match=(countryData as {countries:Country[]}).countries.find(c=>c.cca2===id);
+  setCountry(match||null);
+  if(!match)setError('Country information is unavailable.');
+  setLoading(false);
  },[id]);
  useEffect(()=>{if(!country?.name.common)return;let live=true;setPlacesLoading(true);
   fetch('https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('tourist attractions landmarks in '+country.name.common)+'&gsrnamespace=0&gsrlimit=12&prop=pageimages|extracts|info&inprop=url&piprop=thumbnail&pithumbsize=900&exintro=1&explaintext=1&exsentences=3&format=json&origin=*')
