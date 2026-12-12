@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
 
@@ -92,17 +92,17 @@ export default function WalletTransfer() {
 }
 
 const s=StyleSheet.create({
- page:{flex:1,backgroundColor:'#F5F6F7'},nav:{height:66,backgroundColor:'#fff',paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
- navLink:{color:'#596B80',fontWeight:'800',fontSize:12},logo:{fontWeight:'900',fontSize:16,color:'#17243A'},
+ page:{flex:1,backgroundColor:Platform.OS === 'android' ? '#F6F1E7' : '#F5F6F7'},nav:{height:66,backgroundColor:Platform.OS === 'android' ? '#FFFFFF' : '#fff',paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+ navLink:{color:Platform.OS === 'android' ? '#D6B66B' : '#596B80',fontWeight:'800',fontSize:12},logo:{fontWeight:'900',fontSize:16,color:Platform.OS === 'android' ? '#101D35' : '#17243A'},
  body:{width:'100%',maxWidth:620,alignSelf:'center',padding:22,paddingBottom:48},kicker:{fontSize:10,color:'#718092',fontWeight:'900',letterSpacing:1.5},
- title:{fontSize:28,color:'#17243A',fontWeight:'900',marginTop:8},intro:{fontSize:13,lineHeight:20,color:'#647084',marginTop:10,marginBottom:20},
- card:{backgroundColor:'#fff',borderColor:'#E2E6EA',borderWidth:1,borderRadius:14,padding:18},label:{fontSize:10,color:'#687482',fontWeight:'900',letterSpacing:1},
- input:{height:52,borderWidth:1,borderColor:'#DCE1E6',borderRadius:9,paddingHorizontal:13,fontSize:15,color:'#26313B',marginTop:8,marginBottom:14,backgroundColor:'#fff'},
- button:{minHeight:46,backgroundColor:'#465565',borderRadius:9,alignItems:'center',justifyContent:'center',paddingHorizontal:16,marginTop:4},
- buttonText:{fontSize:12,color:'#fff',fontWeight:'900'},disabled:{opacity:0.45},recipient:{backgroundColor:'#F2F4F6',borderRadius:9,padding:13,marginTop:12},
- recipientName:{fontSize:20,fontWeight:'900',color:'#243347',marginTop:4,marginBottom:4},small:{fontSize:10,color:'#778391',marginTop:5},
- error:{padding:12,backgroundColor:'#FBEDEC',borderRadius:9,marginTop:14},errorText:{fontSize:12,color:'#9B302B'},message:{fontSize:11,color:'#536170',marginTop:12},
- notice:{fontSize:10,color:'#7A8794',lineHeight:16,marginTop:22},success:{backgroundColor:'#fff',borderWidth:1,borderColor:'#DDE6DE',borderRadius:14,padding:20},
- successTitle:{fontSize:19,color:'#315D40',fontWeight:'900'},successAmount:{fontSize:32,color:'#17243A',fontWeight:'900',marginTop:14},text:{fontSize:13,color:'#566273',marginTop:7},
- secondary:{alignItems:'center',padding:13,marginTop:5},secondaryText:{fontSize:12,color:'#596B80',fontWeight:'800'}
+ title:{fontSize:28,color:Platform.OS === 'android' ? '#101D35' : '#17243A',fontWeight:'900',marginTop:8},intro:{fontSize:13,lineHeight:20,color:Platform.OS === 'android' ? '#7A756B' : '#647084',marginTop:10,marginBottom:20},
+ card:{backgroundColor:Platform.OS === 'android' ? '#FFFFFF' : '#fff',borderColor:Platform.OS === 'android' ? '#E7DFD1' : '#E2E6EA',borderWidth:1,borderRadius:14,padding:18},label:{fontSize:10,color:Platform.OS === 'android' ? '#7A756B' : '#687482',fontWeight:'900',letterSpacing:1},
+ input:{height:52,borderWidth:1,borderColor:Platform.OS === 'android' ? '#D9D0C2' : '#DCE1E6',borderRadius:9,paddingHorizontal:13,fontSize:15,color:Platform.OS === 'android' ? '#17243A' : '#26313B',marginTop:8,marginBottom:14,backgroundColor:Platform.OS === 'android' ? '#FFFFFF' : '#fff'},
+ button:{minHeight:46,backgroundColor:Platform.OS === 'android' ? '#101D35' : '#465565',borderRadius:9,alignItems:'center',justifyContent:'center',paddingHorizontal:16,marginTop:4},
+ buttonText:{fontSize:12,color:Platform.OS === 'android' ? '#FFFFFF' : '#fff',fontWeight:'900'},disabled:{opacity:0.45},recipient:{backgroundColor:Platform.OS === 'android' ? '#F6F1E7' : '#F2F4F6',borderRadius:9,padding:13,marginTop:12},
+ recipientName:{fontSize:20,fontWeight:'900',color:'#243347',marginTop:4,marginBottom:4},small:{fontSize:10,color:Platform.OS === 'android' ? '#7A756B' : '#778391',marginTop:5},
+ error:{padding:12,backgroundColor:'#FBEDEC',borderRadius:9,marginTop:14},errorText:{fontSize:12,color:'#9B302B'},message:{fontSize:11,color:Platform.OS === 'android' ? '#55504A' : '#536170',marginTop:12},
+ notice:{fontSize:10,color:'#7A8794',lineHeight:16,marginTop:22},success:{backgroundColor:Platform.OS === 'android' ? '#FFFFFF' : '#fff',borderWidth:1,borderColor:'#DDE6DE',borderRadius:14,padding:20},
+ successTitle:{fontSize:19,color:'#315D40',fontWeight:'900'},successAmount:{fontSize:32,color:Platform.OS === 'android' ? '#101D35' : '#17243A',fontWeight:'900',marginTop:14},text:{fontSize:13,color:'#566273',marginTop:7},
+ secondary:{alignItems:'center',padding:13,marginTop:5},secondaryText:{fontSize:12,color:Platform.OS === 'android' ? '#D6B66B' : '#596B80',fontWeight:'800'}
 });
